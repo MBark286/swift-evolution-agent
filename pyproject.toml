@@ -1,0 +1,40 @@
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "swift-evolution-agent"
+version = "0.1.0"
+description = "Reference small-model agent over the Swift Evolution proposal corpus"
+packages = [
+    { include = "ingest" },
+    { include = "retrieval" },
+    { include = "agent" },
+    { include = "memory" },
+    { include = "guardrails" },
+    { include = "eval" },
+    { include = "serving" },
+]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "*"
+mypy = "*"
+pytest = "*"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["agent", "retrieval", "memory"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
