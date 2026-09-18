@@ -80,7 +80,13 @@ def _safe_split_point(
 def _next_start(
     end: int, overlap: int, lower_bound: int, fence_ranges: list[tuple[int, int]]
 ) -> int:
-    candidate = max(end - overlap, lower_bound + 1)
+    """end - overlap, or end itself if this chunk was too small for that overlap to
+    still be ahead of lower_bound - otherwise a long fence pinning end at a fixed
+    position while lower_bound creeps toward it would advance by only 1 char per
+    call, emitting thousands of near-duplicate, shrinking chunks."""
+    candidate = end - overlap
+    if candidate <= lower_bound:
+        candidate = end
     return max(_snap_past_fences(candidate, fence_ranges), lower_bound + 1)
 
 
