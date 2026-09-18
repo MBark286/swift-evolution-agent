@@ -9,8 +9,11 @@ from pathlib import Path
 from qdrant_client import QdrantClient
 
 from eval.retrieval_eval import GoldenQuestion, evaluate, load_golden_set
+from retrieval.bm25 import BM25Index
 from retrieval.dense import ChunkRecord, DenseRetriever
 from retrieval.embeddings import FakeEmbedder
+from retrieval.hybrid import HybridRetriever
+from retrieval.rerank import FakeReranker
 
 
 def _record(se_number: int, text: str) -> ChunkRecord:
@@ -140,4 +143,24 @@ def test_unanswerable_questions_are_excluded_from_recall_and_mrr(tmp_path: Path)
     assert report.num_questions == 2
     assert report.num_answerable == 1
     assert report.recall_at_k == 1.0
+
+
+def test_evaluate_works_with_a_hybrid_retriever_too(tmp_path: Path) -> None:
+    records = [_record(1, "about A"), _record(2, "about B")]
+    vectors = {"about A": [1.0, 0.0], "about B": [0.0, 1.0], "q": [1.0, 0.0]}
+    dense = DenseRetriever(
+        FakeEmbedder(vectors, dimension=2), QdrantClient(path=str(tmp_path / "qdrant"))
+    )
+    hybrid = HybridRetriever(dense, BM25Index(), FakeReranker({"about A": 1.0, "about B": 0.0}))
+    hybrid.build(records)
+    golden = [
+        GoldenQuestion(
+            question="q", expected_se_numbers=[1], type="lookup", expected_answer_sketch=""
+        )
+    ]
+
+    report = evaluate(hybrid, golden, k=5)
+
+    assert report.recall_at_k == 1.0
+    assert report.mrr == 1.0
     assert report.mrr == 1.0
