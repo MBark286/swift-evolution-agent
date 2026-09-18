@@ -66,6 +66,22 @@ def test_two_fences_in_one_section_never_split_at_production_defaults() -> None:
         assert chunk.text.count("```") % 2 == 0
 
 
+def test_a_fence_far_longer_than_the_cap_does_not_crawl_one_char_at_a_time() -> None:
+    """Regression: a fence much longer than max_chars pinned the safe split point
+    at a fixed position while start crept forward 1 char per call (lower_bound + 1),
+    emitting dozens of near-duplicate, shrinking chunks instead of jumping past it.
+    Found on the real corpus: SE-0166 chunked into 2137 pieces instead of ~60."""
+    intro = "Some short intro text."
+    fence = "```swift\n" + ("let x = 1\n" * 300) + "```\n"
+    body = "## Detailed design\n\n" + intro + "\n\n" + fence + "\n\nTrailing prose here.\n"
+
+    chunks = chunk_body(body, max_chars=200, overlap=50)
+
+    assert len(chunks) <= 4
+    for chunk in chunks:
+        assert chunk.text.count("```") % 2 == 0
+
+
 def test_heading_looking_line_inside_a_fence_is_not_a_section_boundary() -> None:
     body = (
         "## Section A\n\n"
