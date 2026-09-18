@@ -20,17 +20,18 @@ class Reranker(Protocol):
 
 
 class CrossEncoderReranker:
-    """Xenova/ms-marco-MiniLM-L-6-v2 via fastembed. Downloads the model on first use;
-    construction raises whatever fastembed/huggingface_hub raises if that download
-    or load fails (no network, model removed upstream, etc.) - uncaught, since
-    there is nothing this class can usefully do instead of a working model."""
+    """Any fastembed TextCrossEncoder model; defaults to Xenova/ms-marco-MiniLM-L-6-v2.
+    Downloads the model on first use; construction raises whatever
+    fastembed/huggingface_hub raises if that download or load fails (no
+    network, model removed upstream, etc.) - uncaught, since there is nothing
+    this class can usefully do instead of a working model."""
 
     MODEL_NAME = "Xenova/ms-marco-MiniLM-L-6-v2"
 
-    def __init__(self) -> None:
+    def __init__(self, model_name: str | None = None) -> None:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-        self._model = TextCrossEncoder(model_name=self.MODEL_NAME)
+        self._model = TextCrossEncoder(model_name=model_name or self.MODEL_NAME)
 
     def rerank(self, query: str, candidates: list[ChunkRecord]) -> list[tuple[ChunkRecord, float]]:
         if not candidates:
