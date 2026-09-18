@@ -1,11 +1,12 @@
-"""Compute recall@k and MRR for dense retrieval against the golden set.
+"""Compute recall@k and MRR against the golden set, for dense-only or hybrid retrieval.
 
 Run as: python -m eval.retrieval_eval <chunks.jsonl> <golden.jsonl> [--k K]
+                                       [--mode {dense,hybrid}]
 
 Unanswerable questions are excluded from recall@k/MRR: there is no SE
 number to rank, so those two metrics only cover the answerable subset.
 Their count is still reported, since abstention on them is a separate,
-future guardrail metric (docs/SPEC.md section 4), not zero here.
+future guardrail metric, not zero here.
 """
 
 from __future__ import annotations
@@ -13,13 +14,26 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 from qdrant_client import QdrantClient
 
-from retrieval.dense import DenseRetriever, load_chunk_records
+from retrieval.bm25 import BM25Index
+from retrieval.dense import ChunkRecord, DenseRetriever, load_chunk_records
 from retrieval.embeddings import FastEmbedEmbedder
+from retrieval.hybrid import HybridRetriever
+from retrieval.rerank import CrossEncoderReranker
+
+
+class _SearchResult(Protocol):
+    chunk: ChunkRecord
+
+
+class Retriever(Protocol):
+    def search(self, query: str, k: int) -> Sequence[_SearchResult]: ...
 
 
 @dataclass(frozen=True)
@@ -55,7 +69,7 @@ class EvalReport:
     num_answerable: int
 
 
-def evaluate(retriever: DenseRetriever, golden: list[GoldenQuestion], k: int = 5) -> EvalReport:
+def evaluate(retriever: Retriever, golden: list[GoldenQuestion], k: int = 5) -> EvalReport:
     """recall@k: for each question, the fraction of its expected SE numbers that
     appear anywhere in the top k (partial credit for multi-answer 'comparison'
     questions - finding one of two expected proposals is 0.5, not a full hit).
@@ -91,21 +105,32 @@ def evaluate(retriever: DenseRetriever, golden: list[GoldenQuestion], k: int = 5
     )
 
 
+def _build_retriever(mode: str, records: list[ChunkRecord]) -> Retriever:
+    dense = DenseRetriever(FastEmbedEmbedder(), QdrantClient(location=":memory:"))
+    if mode == "dense":
+        dense.build(records)
+        return dense
+
+    hybrid = HybridRetriever(dense, BM25Index(), CrossEncoderReranker())
+    hybrid.build(records)
+    return hybrid
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("chunks_path", type=Path)
     parser.add_argument("golden_path", type=Path)
     parser.add_argument("--k", type=int, default=5)
+    parser.add_argument("--mode", choices=["dense", "hybrid"], default="hybrid")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
 
     records = load_chunk_records(args.chunks_path)
     golden = load_golden_set(args.golden_path)
-
-    retriever = DenseRetriever(FastEmbedEmbedder(), QdrantClient(location=":memory:"))
-    retriever.build(records)
+    retriever = _build_retriever(args.mode, records)
 
     report = evaluate(retriever, golden, k=args.k)
     unanswerable = report.num_questions - report.num_answerable
+    print(f"mode: {args.mode}")
     print(f"corpus: {len(records)} chunks, golden set: {report.num_questions} questions")
     print(f"answerable: {report.num_answerable}, unanswerable: {unanswerable}")
     print(f"recall@{report.k}: {report.recall_at_k:.3f}")
