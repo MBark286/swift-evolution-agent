@@ -1,0 +1,2 @@
+{"question": "What does SE-0001 do?", "expected_se_numbers": [1], "type": "lookup", "expected_answer_sketch": "Allows most keywords as argument labels."}
+{"question": "What is the airspeed velocity of an unladen swallow?", "expected_se_numbers": [], "type": "unanswerable", "expected_answer_sketch": "Not covered by the corpus; abstain."}

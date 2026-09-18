@@ -1,0 +1,2 @@
+{"se_number": 1, "filename": "0001-a.md", "title": "Proposal A", "status": "implemented", "swift_version": "2.2", "authors": [], "review_manager": null, "section": "Introduction", "chunk_index": 0, "text": "chunk about topic A"}
+{"se_number": 2, "filename": "0002-b.md", "title": "Proposal B", "status": "implemented", "swift_version": "3.0", "authors": [], "review_manager": null, "section": "Introduction", "chunk_index": 0, "text": "chunk about topic B"}
