@@ -19,6 +19,24 @@ def _record(se_number: int, text: str) -> ChunkRecord:
     )
 
 
+def test_indexes_context_header_so_a_proposal_matches_its_own_number() -> None:
+    # A proposal's own body almost never mentions its own SE number (see
+    # context_header's docstring) - "0296" here never appears in any
+    # record's text, only in the header build() now indexes alongside it.
+    index = BM25Index()
+    index.build(
+        [
+            ChunkRecord(296, "0296-x.md", "Async/await", "Introduction", 0, "asynchronous code"),
+            ChunkRecord(1, "0001-x.md", "Keywords", "Introduction", 0, "argument labels"),
+            ChunkRecord(413, "0413-x.md", "Typed throws", "Introduction", 0, "error handling"),
+        ]
+    )
+
+    results = index.search("SE-0296", k=5)
+
+    assert results[0].chunk.se_number == 296
+
+
 def test_exact_term_match_ranks_first() -> None:
     index = BM25Index()
     index.build(
