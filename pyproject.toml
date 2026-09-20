@@ -21,6 +21,7 @@ python = "^3.12"
 fastembed = "^0.8.0"
 qdrant-client = "^1.19.1"
 rank-bm25 = "^0.2.2"
+mlx-lm = "^0.31.3"
 
 [tool.poetry.group.dev.dependencies]
 ruff = "*"
