@@ -2,5 +2,6 @@
 
 from .base import BackendError, LLMBackend, LLMResponse, Message
 from .fake import FakeBackend
+from .mlx import MLXBackend
 
-__all__ = ["BackendError", "LLMBackend", "LLMResponse", "Message", "FakeBackend"]
+__all__ = ["BackendError", "LLMBackend", "LLMResponse", "Message", "FakeBackend", "MLXBackend"]
