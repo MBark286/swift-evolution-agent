@@ -42,21 +42,30 @@ class GoldenQuestion:
     expected_se_numbers: list[int]
     type: str
     expected_answer_sketch: str
+    split: str = "dev"
 
 
-def load_golden_set(path: Path) -> list[GoldenQuestion]:
+def load_golden_set(path: Path, split: str | None = None) -> list[GoldenQuestion]:
+    """Every question, or only those in `split` ("dev" or "heldout").
+
+    The split exists because every retrieval number this project reported
+    before it was measured on the same questions the changes were tuned
+    against. Tuning reads "dev"; "heldout" is measured once, at the end of a
+    line of work, to find out how much of the dev gain was real. A question
+    with no split recorded counts as dev - it has already been seen."""
     questions = []
     with path.open(encoding="utf-8") as f:
         for line in f:
             data = json.loads(line)
-            questions.append(
-                GoldenQuestion(
-                    question=data["question"],
-                    expected_se_numbers=data["expected_se_numbers"],
-                    type=data["type"],
-                    expected_answer_sketch=data["expected_answer_sketch"],
-                )
+            question = GoldenQuestion(
+                question=data["question"],
+                expected_se_numbers=data["expected_se_numbers"],
+                type=data["type"],
+                expected_answer_sketch=data["expected_answer_sketch"],
+                split=data.get("split", "dev"),
             )
+            if split is None or question.split == split:
+                questions.append(question)
     return questions
 
 
@@ -122,15 +131,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("golden_path", type=Path)
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--mode", choices=["dense", "hybrid"], default="hybrid")
+    parser.add_argument(
+        "--split",
+        choices=["dev", "heldout", "all"],
+        default="dev",
+        help="dev while tuning; heldout once at the end (see load_golden_set)",
+    )
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
 
     records = load_chunk_records(args.chunks_path)
-    golden = load_golden_set(args.golden_path)
+    golden = load_golden_set(args.golden_path, None if args.split == "all" else args.split)
     retriever = _build_retriever(args.mode, records)
 
     report = evaluate(retriever, golden, k=args.k)
     unanswerable = report.num_questions - report.num_answerable
-    print(f"mode: {args.mode}")
+    print(f"mode: {args.mode}  split: {args.split}")
     print(f"corpus: {len(records)} chunks, golden set: {report.num_questions} questions")
     print(f"answerable: {report.num_answerable}, unanswerable: {unanswerable}")
     print(f"recall@{report.k}: {report.recall_at_k:.3f}")

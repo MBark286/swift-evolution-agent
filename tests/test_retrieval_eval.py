@@ -41,6 +41,23 @@ def test_load_golden_set() -> None:
     assert questions[1].expected_se_numbers == []
 
 
+def test_load_golden_set_filters_by_split() -> None:
+    path = Path(__file__).parent / "fixtures" / "golden_split_sample.jsonl"
+
+    dev = load_golden_set(path, split="dev")
+    heldout = load_golden_set(path, split="heldout")
+
+    assert [q.expected_se_numbers for q in heldout] == [[2]]
+    # the question with no split recorded counts as dev: it has already been seen
+    assert [q.expected_se_numbers for q in dev] == [[1], [3]]
+
+
+def test_load_golden_set_without_a_split_returns_everything() -> None:
+    path = Path(__file__).parent / "fixtures" / "golden_split_sample.jsonl"
+
+    assert len(load_golden_set(path)) == 3
+
+
 def test_recall_and_mrr_when_top_hit_is_correct(tmp_path: Path) -> None:
     records = [_record(1, "about A"), _record(2, "about B")]
     vectors = {"about A": [1.0, 0.0], "about B": [0.0, 1.0], "q": [1.0, 0.0]}
