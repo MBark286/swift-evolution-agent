@@ -28,12 +28,34 @@ class ChunkRecord:
     section: str
     chunk_index: int
     text: str
+    status: str | None = None
+    swift_version: str | None = None
 
 
 @dataclass(frozen=True)
 class SearchResult:
     chunk: ChunkRecord
     score: float
+
+
+def context_header(record: ChunkRecord) -> str:
+    """ "SE-0296 — Async/await | implemented | Swift 5.5 | Introduction": a
+    compact identity line naming the proposal a chunk belongs to. BM25,
+    dense embeddings, and the cross-encoder reranker all score chunk text,
+    not metadata - and a proposal's own body almost never repeats its own
+    number or title (see retrieval.se_lookup's docstring for the measured
+    evidence). Without this line in the scored text, none of the three can
+    tell a proposal's own content apart from another proposal's passing
+    mention of it. Missing fields are omitted, never printed as "None"."""
+    number = f"SE-{record.se_number:04d}" if record.se_number is not None else "unknown"
+    identity = f"{number} — {record.title}" if record.title else number
+    parts = [identity]
+    if record.status:
+        parts.append(record.status)
+    if record.swift_version:
+        parts.append(f"Swift {record.swift_version}")
+    parts.append(record.section or "Introduction")
+    return " | ".join(parts)
 
 
 def load_chunk_records(index_path: Path) -> list[ChunkRecord]:
@@ -50,6 +72,8 @@ def load_chunk_records(index_path: Path) -> list[ChunkRecord]:
                     section=data["section"],
                     chunk_index=data["chunk_index"],
                     text=data["text"],
+                    status=data.get("status"),
+                    swift_version=data.get("swift_version"),
                 )
             )
     return records
@@ -68,8 +92,16 @@ class DenseRetriever:
         self._built = False
 
     def build(self, records: list[ChunkRecord]) -> None:
-        """Embed every record's text, then (re)populate the collection. Replaces any prior index."""
-        vectors = self._embedder.embed([record.text for record in records])
+        """Embed every record's context_header + text, then (re)populate the
+        collection. Replaces any prior index. Embedding the header too, not
+        just text, matters for the same reason it matters to BM25 (see
+        context_header's docstring): a proposal's own body almost never
+        names itself, so without it a query naming a proposal directly has
+        no lexical or semantic signal pointing at that proposal's own
+        chunks specifically."""
+        vectors = self._embedder.embed(
+            [f"{context_header(record)}\n{record.text}" for record in records]
+        )
 
         if self._client.collection_exists(_COLLECTION):
             self._client.delete_collection(_COLLECTION)
@@ -92,7 +124,7 @@ class DenseRetriever:
         if not self._built:
             raise RuntimeError("DenseRetriever.search() called before build()")
 
-        query_vector = self._embedder.embed([query])[0]
+        query_vector = self._embedder.embed_query(query)
         response = self._client.query_points(
             collection_name=_COLLECTION, query=query_vector, limit=k
         )

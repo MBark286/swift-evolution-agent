@@ -18,7 +18,13 @@ class Embedder(Protocol):
         ...
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        """One vector per input text, in the same order."""
+        """One vector per input text, in the same order. For passages."""
+        ...
+
+    def embed_query(self, text: str) -> list[float]:
+        """One vector for a search query. Separate from embed() because
+        bge-v1.5 is an asymmetric retriever: queries take an instruction
+        prefix, passages take none."""
         ...
 
 
@@ -36,6 +42,12 @@ class FastEmbedEmbedder:
 
     MODEL_NAME = "BAAI/bge-small-en-v1.5"
     DIMENSION = 384
+    # bge-v1.5's own documented usage for short-query/long-passage retrieval:
+    # the instruction goes on the query, never on the passage. Measured on the
+    # dev split it was the best configuration tried (recall@5 0.903 vs 0.879)
+    # but the paired bootstrap interval spans zero - adopted on the model
+    # documentation, not on that number, which does not establish it.
+    QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
     def __init__(self, batch_size: int = 1) -> None:
         from fastembed import TextEmbedding
@@ -49,6 +61,9 @@ class FastEmbedEmbedder:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [vector.tolist() for vector in self._model.embed(texts, batch_size=self._batch_size)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed([self.QUERY_PREFIX + text])[0]
 
 
 class FakeEmbedder:
@@ -65,3 +80,7 @@ class FakeEmbedder:
     def embed(self, texts: list[str]) -> list[list[float]]:
         zero = [0.0] * self._dimension
         return [self._vectors.get(text, zero) for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        """No prefix: the tests' vectors are keyed by the literal query."""
+        return self.embed([text])[0]

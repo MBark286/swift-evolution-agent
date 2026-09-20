@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .dense import ChunkRecord
+from .dense import ChunkRecord, context_header
 
 
 class Reranker(Protocol):
@@ -36,7 +36,12 @@ class CrossEncoderReranker:
     def rerank(self, query: str, candidates: list[ChunkRecord]) -> list[tuple[ChunkRecord, float]]:
         if not candidates:
             return []
-        scores = list(self._model.rerank(query, [c.text for c in candidates]))
+        # A chunk's own text almost never names its own proposal (see
+        # context_header's docstring) - score the header alongside it, or
+        # the model has no way to tell a proposal's own content apart from
+        # another proposal's passing mention of it.
+        texts = [f"{context_header(c)}\n{c.text}" for c in candidates]
+        scores = list(self._model.rerank(query, texts))
         paired = list(zip(candidates, (float(s) for s in scores), strict=True))
         paired.sort(key=lambda pair: pair[1], reverse=True)
         return paired

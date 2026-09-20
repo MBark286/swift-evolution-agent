@@ -9,10 +9,15 @@ import pytest
 from qdrant_client import QdrantClient
 
 from retrieval.bm25 import BM25Index
-from retrieval.dense import ChunkRecord, DenseRetriever
+from retrieval.dense import ChunkRecord, DenseRetriever, context_header
 from retrieval.embeddings import FakeEmbedder
-from retrieval.hybrid import HybridRetriever
+from retrieval.hybrid import HybridRetriever, _diverse_pool
 from retrieval.rerank import FakeReranker
+
+
+def _indexed(record: ChunkRecord) -> str:
+    """The exact string DenseRetriever.build() embeds for a record."""
+    return f"{context_header(record)}\n{record.text}"
 
 
 def _record(se_number: int, text: str) -> ChunkRecord:
@@ -81,9 +86,9 @@ def test_fusion_lets_a_cross_confirmed_chunk_survive_the_cutoff(tmp_path: Path) 
     dense_favorite = _record(2, "totally different content")
     bm25_favorite = _record(3, "zeta gamma exclusive")
     vectors = {
-        "zeta gamma common": [1.0, 0.0],
-        "totally different content": [0.99, 0.14],
-        "zeta gamma exclusive": [-1.0, 0.0],
+        _indexed(agreed): [1.0, 0.0],
+        _indexed(dense_favorite): [0.99, 0.14],
+        _indexed(bm25_favorite): [-1.0, 0.0],
         "zeta gamma": [1.0, 0.0],
     }
     reranker_scores = {
@@ -162,3 +167,124 @@ def test_build_on_empty_records_does_not_crash(tmp_path: Path) -> None:
     hybrid.build([])
 
     assert hybrid.search("anything", k=5) == []
+
+
+def test_naming_an_se_number_directly_surfaces_it_even_if_fusion_never_would(
+    tmp_path: Path,
+) -> None:
+    # named's own text has zero lexical/semantic overlap with the query - a
+    # real proposal never repeats its own SE number in its body (see
+    # se_lookup's docstring) - so neither dense nor bm25 would ever rank it
+    # inside fusion_candidates=1 on their own. The reranker gives it the
+    # top score once it actually sees it, proving it reached the candidate
+    # pool through the exact-match shortcut, not through fusion.
+    named = _record(296, "completely unrelated filler text about nothing in particular")
+    decoy = _record(1, "async await asynchronous functions concurrency")
+    vectors = {
+        "completely unrelated filler text about nothing in particular": [-1.0, 0.0],
+        "async await asynchronous functions concurrency": [1.0, 0.0],
+        "What does SE-0296 introduce to Swift?": [1.0, 0.0],
+    }
+    reranker_scores = {
+        "completely unrelated filler text about nothing in particular": 1.0,
+        "async await asynchronous functions concurrency": 0.1,
+    }
+    hybrid = HybridRetriever(
+        DenseRetriever(FakeEmbedder(vectors, dimension=2), QdrantClient(path=str(tmp_path / "q"))),
+        BM25Index(),
+        FakeReranker(reranker_scores),
+        fusion_candidates=1,
+    )
+    hybrid.build([named, decoy])
+
+    results = hybrid.search("What does SE-0296 introduce to Swift?", k=1)
+
+    assert results[0].chunk.se_number == 296
+
+
+def test_one_proposal_with_several_relevant_sections_does_not_fill_the_whole_top_k(
+    tmp_path: Path,
+) -> None:
+    # dominant's 3 sections all outscore the only section relevant_other has -
+    # without grouping, k=2 would be two sections of the same proposal,
+    # exactly the measured real failure (one comparison question's top-5
+    # was five sections of one proposal, leaving the second proposal the
+    # question named out of the top-10 entirely). Distinct chunk_index per
+    # section matters: reciprocal_rank_fusion identifies a chunk by
+    # (filename, chunk_index), like real ingest output does - three
+    # sections sharing chunk_index=0 would collide there before reaching
+    # the reranker at all, which isn't the scenario this test is for.
+    dominant_a = ChunkRecord(1, "0001-x.md", "Proposal 1", "A", 0, "dominant section A")
+    dominant_b = ChunkRecord(1, "0001-x.md", "Proposal 1", "B", 1, "dominant section B")
+    dominant_c = ChunkRecord(1, "0001-x.md", "Proposal 1", "C", 2, "dominant section C")
+    relevant_other = _record(2, "the other proposal's one relevant section")
+    vectors = {
+        "dominant section A": [1.0, 0.0],
+        "dominant section B": [1.0, 0.0],
+        "dominant section C": [1.0, 0.0],
+        "the other proposal's one relevant section": [1.0, 0.0],
+        "query": [1.0, 0.0],
+    }
+    reranker_scores = {
+        "dominant section A": 0.9,
+        "dominant section B": 0.8,
+        "dominant section C": 0.7,
+        "the other proposal's one relevant section": 0.5,
+    }
+    hybrid = _hybrid(tmp_path, vectors, reranker_scores)
+    hybrid.build([dominant_a, dominant_b, dominant_c, relevant_other])
+
+    results = hybrid.search("query", k=2)
+
+    assert [r.chunk.se_number for r in results] == [1, 2]
+    assert results[0].chunk.text == "dominant section A"  # the best of proposal 1's three
+
+
+def test_pool_cap_lets_lower_ranked_proposals_in_instead_of_one_proposals_tail() -> None:
+    # The measured real failure: "What is typed throws in Swift?" filled 52 of
+    # 60 pool slots with SE-0413 alone, leaving only 4 distinct proposals for
+    # the reranker to choose between. Uncapped, the top-5 here is five chunks
+    # of proposal 1 and proposals 2-4 are never scored at all.
+    ranked = [ChunkRecord(1, "0001-x.md", "A", f"S{i}", i, f"a{i}") for i in range(10)]
+    ranked += [ChunkRecord(n, f"{n:04d}-x.md", "X", "S0", 0, f"x{n}") for n in (2, 3, 4)]
+
+    uncapped = _diverse_pool(ranked, size=5, max_per_proposal=99)
+    capped = _diverse_pool(ranked, size=5, max_per_proposal=2)
+
+    assert {c.se_number for c in uncapped} == {1}
+    assert [c.se_number for c in capped] == [1, 1, 2, 3, 4]
+
+
+def test_pool_cap_never_returns_more_than_size() -> None:
+    ranked = [ChunkRecord(n, f"{n:04d}-x.md", "X", "S0", 0, f"x{n}") for n in range(20)]
+
+    assert len(_diverse_pool(ranked, size=5, max_per_proposal=3)) == 5
+
+
+def test_pool_cap_keeps_rank_order_within_a_proposal() -> None:
+    ranked = [
+        ChunkRecord(1, "0001-x.md", "A", "S0", 0, "best of A"),
+        ChunkRecord(1, "0001-x.md", "A", "S1", 1, "second of A"),
+        ChunkRecord(1, "0001-x.md", "A", "S2", 2, "third of A"),
+        ChunkRecord(2, "0002-x.md", "B", "S0", 0, "only of B"),
+    ]
+
+    pool = _diverse_pool(ranked, size=10, max_per_proposal=2)
+
+    assert [c.text for c in pool] == ["best of A", "second of A", "only of B"]
+
+
+def test_naming_an_se_number_does_not_duplicate_a_chunk_already_in_the_pool(
+    tmp_path: Path,
+) -> None:
+    record = _record(296, "async await asynchronous functions concurrency")
+    vectors = {
+        "async await asynchronous functions concurrency": [1.0, 0.0],
+        "SE-0296": [1.0, 0.0],
+    }
+    hybrid = _hybrid(tmp_path, vectors, {"async await asynchronous functions concurrency": 1.0})
+    hybrid.build([record])
+
+    results = hybrid.search("SE-0296", k=5)
+
+    assert len(results) == 1

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from rank_bm25 import BM25Okapi
 
-from .dense import ChunkRecord
+from .dense import ChunkRecord, context_header
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
@@ -40,7 +40,13 @@ class BM25Index:
         self._built = False
 
     def build(self, records: list[ChunkRecord]) -> None:
-        tokenized = [_tokenize(record.text) for record in records]
+        # Indexed on context_header + text, not text alone: a proposal's own
+        # body almost never mentions its own number or title (see
+        # context_header's docstring), so without the header baked into what
+        # gets tokenized, BM25 can never match a query naming a proposal
+        # directly against that proposal's own chunks - only against other
+        # proposals that happen to cite it in passing.
+        tokenized = [_tokenize(f"{context_header(record)}\n{record.text}") for record in records]
         # BM25Okapi divides by the number of terms with a computed idf; a corpus
         # where every document tokenizes to nothing (e.g. punctuation-only text)
         # would make that count zero and raise ZeroDivisionError inside it.

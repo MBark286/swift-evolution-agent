@@ -10,7 +10,7 @@ from qdrant_client import QdrantClient
 
 from eval.retrieval_eval import GoldenQuestion, evaluate, load_golden_set
 from retrieval.bm25 import BM25Index
-from retrieval.dense import ChunkRecord, DenseRetriever
+from retrieval.dense import ChunkRecord, DenseRetriever, context_header
 from retrieval.embeddings import FakeEmbedder
 from retrieval.hybrid import HybridRetriever
 from retrieval.rerank import FakeReranker
@@ -25,6 +25,11 @@ def _record(se_number: int, text: str) -> ChunkRecord:
         chunk_index=0,
         text=text,
     )
+
+
+def _indexed(record: ChunkRecord) -> str:
+    """The exact string DenseRetriever.build() embeds for a record."""
+    return f"{context_header(record)}\n{record.text}"
 
 
 def _retriever(tmp_path: Path, vectors: dict[str, list[float]], records: list[ChunkRecord]):
@@ -60,7 +65,7 @@ def test_load_golden_set_without_a_split_returns_everything() -> None:
 
 def test_recall_and_mrr_when_top_hit_is_correct(tmp_path: Path) -> None:
     records = [_record(1, "about A"), _record(2, "about B")]
-    vectors = {"about A": [1.0, 0.0], "about B": [0.0, 1.0], "q": [1.0, 0.0]}
+    vectors = {_indexed(records[0]): [1.0, 0.0], _indexed(records[1]): [0.0, 1.0], "q": [1.0, 0.0]}
     retriever = _retriever(tmp_path, vectors, records)
     golden = [
         GoldenQuestion(
@@ -75,11 +80,12 @@ def test_recall_and_mrr_when_top_hit_is_correct(tmp_path: Path) -> None:
 
 
 def test_mrr_penalizes_a_lower_rank(tmp_path: Path) -> None:
-    records = [_record(1, "far"), _record(2, "mid"), _record(3, "near")]
+    far, mid, near = _record(1, "far"), _record(2, "mid"), _record(3, "near")
+    records = [far, mid, near]
     vectors = {
-        "far": [-1.0, 0.0],
-        "mid": [0.0, 1.0],
-        "near": [0.9, 0.1],
+        _indexed(far): [-1.0, 0.0],
+        _indexed(mid): [0.0, 1.0],
+        _indexed(near): [0.9, 0.1],
         "q": [1.0, 0.0],
     }
     retriever = _retriever(tmp_path, vectors, records)
@@ -102,8 +108,8 @@ def test_miss_outside_k_scores_zero(tmp_path: Path) -> None:
     # monotonically as i grows, giving a deterministic rank order 0..9.
     records = [_record(i, f"text {i}") for i in range(10)]
     vectors = {
-        f"text {i}": [math.cos(math.radians(i * 10)), math.sin(math.radians(i * 10))]
-        for i in range(10)
+        _indexed(r): [math.cos(math.radians(i * 10)), math.sin(math.radians(i * 10))]
+        for i, r in enumerate(records)
     }
     vectors["q"] = [1.0, 0.0]
     retriever = _retriever(tmp_path, vectors, records)
@@ -124,7 +130,7 @@ def test_recall_gives_partial_credit_for_a_multi_answer_question(tmp_path: Path)
     # expected_se_numbers=[1, 2]: only se_number 1 is in the corpus/top-k at all,
     # se_number 2 doesn't exist here, so recall should be 1/2, not 1.0 or 0.0.
     records = [_record(1, "about A")]
-    vectors = {"about A": [1.0, 0.0], "q": [1.0, 0.0]}
+    vectors = {_indexed(records[0]): [1.0, 0.0], "q": [1.0, 0.0]}
     retriever = _retriever(tmp_path, vectors, records)
     golden = [
         GoldenQuestion(
@@ -141,7 +147,7 @@ def test_recall_gives_partial_credit_for_a_multi_answer_question(tmp_path: Path)
 
 def test_unanswerable_questions_are_excluded_from_recall_and_mrr(tmp_path: Path) -> None:
     records = [_record(1, "about A")]
-    vectors = {"about A": [1.0, 0.0], "q": [1.0, 0.0]}
+    vectors = {_indexed(records[0]): [1.0, 0.0], "q": [1.0, 0.0]}
     retriever = _retriever(tmp_path, vectors, records)
     golden = [
         GoldenQuestion(
@@ -164,7 +170,7 @@ def test_unanswerable_questions_are_excluded_from_recall_and_mrr(tmp_path: Path)
 
 def test_evaluate_works_with_a_hybrid_retriever_too(tmp_path: Path) -> None:
     records = [_record(1, "about A"), _record(2, "about B")]
-    vectors = {"about A": [1.0, 0.0], "about B": [0.0, 1.0], "q": [1.0, 0.0]}
+    vectors = {_indexed(records[0]): [1.0, 0.0], _indexed(records[1]): [0.0, 1.0], "q": [1.0, 0.0]}
     dense = DenseRetriever(
         FakeEmbedder(vectors, dimension=2), QdrantClient(path=str(tmp_path / "qdrant"))
     )
