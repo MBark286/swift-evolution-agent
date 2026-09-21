@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from agent.backends.fake import FakeBackend
 from eval.judge import (
+    JudgeVerdict,
     build_judge_messages,
     check_abstention,
     check_citations,
@@ -218,3 +219,40 @@ def test_check_abstention_on_an_answerable_question() -> None:
 def test_check_abstention_tolerates_spelling_of_dont() -> None:
     for phrasing in ("I don't know", "I dont know", "i do not know"):
         assert check_abstention(phrasing, False) is (phrasing != "i do not know")
+
+
+def test_cited_is_not_applicable_when_a_correct_abstention_has_nothing_to_cite() -> None:
+    """8 of 9 correct abstentions on the real corpus scored 1 out of 4,
+    penalised for not citing a source that does not exist."""
+    verdict = judge(
+        FakeBackend(["GROUNDED: true\nCORRECT: true"]),
+        "q",
+        "I don't know. The excerpts do not cover this.",
+        [],
+        "Not covered by the corpus; abstain.",
+        is_answerable=False,
+    )
+
+    assert verdict.cited is None
+    assert verdict.score() == (3, 3)
+
+
+def test_cited_still_applies_when_an_answerable_question_is_wrongly_refused() -> None:
+    chunks = [_record(413, "Detailed design", "Typed throws.")]
+
+    verdict = judge(
+        FakeBackend(["GROUNDED: false\nCORRECT: false"]),
+        "q",
+        "I don't know.",
+        chunks,
+        "Typed throws lets a function declare its error type.",
+        is_answerable=True,
+    )
+
+    assert verdict.cited is False
+    assert verdict.score() == (0, 4)
+
+
+def test_score_counts_only_applicable_criteria() -> None:
+    assert JudgeVerdict(True, True, None, True).score() == (3, 3)
+    assert JudgeVerdict(True, False, True, True).score() == (3, 4)
