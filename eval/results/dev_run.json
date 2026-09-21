@@ -1,0 +1,1005 @@
+[
+  {
+    "question": "How do structured concurrency and actors relate to each other?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      304,
+      306
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      302,
+      304,
+      306,
+      296,
+      472
+    ]
+  },
+  {
+    "question": "How do the package manager's warning settings relate to the compiler's warning flags?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      480,
+      443
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      480,
+      443,
+      238,
+      522,
+      478
+    ]
+  },
+  {
+    "question": "How does SE-0249 (key path expressions as functions) build on SE-0161 (smart key paths)?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      249,
+      161
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      249,
+      416,
+      161,
+      252,
+      438
+    ]
+  },
+  {
+    "question": "How does SE-0252 build on SE-0195?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      252,
+      195
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      484,
+      246,
+      195,
+      252,
+      179
+    ]
+  },
+  {
+    "question": "How does SE-0375 change SE-0352?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      375,
+      352
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      375,
+      352,
+      359,
+      351,
+      346
+    ]
+  },
+  {
+    "question": "How does SE-0427 (noncopyable generics) relate to SE-0437 (noncopyable standard library primitives)?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      427,
+      437
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      437,
+      465,
+      427,
+      453,
+      503
+    ]
+  },
+  {
+    "question": "How does SE-0429 (partial consumption of noncopyable values) relate to SE-0427 (noncopyable generics)?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      429,
+      427
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      429,
+      427,
+      432,
+      437,
+      544
+    ]
+  },
+  {
+    "question": "How does SE-0480 relate to SE-0443?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      480,
+      443
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      443,
+      480,
+      458,
+      478,
+      522
+    ]
+  },
+  {
+    "question": "How does key path member lookup relate to the original dynamic member lookup?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      252,
+      195
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      252,
+      479,
+      484,
+      195,
+      438
+    ]
+  },
+  {
+    "question": "How does opening existential arguments to optional parameters change implicitly opened existentials?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      375,
+      352
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      375,
+      352,
+      309,
+      362,
+      521
+    ]
+  },
+  {
+    "question": "How does referencing Objective-C property getter selectors extend the #selector expression?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      64,
+      22
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      64,
+      22,
+      382,
+      62,
+      5
+    ]
+  },
+  {
+    "question": "Which proposal added a Sequence operation returning how many elements satisfy a predicate?",
+    "type": "identify",
+    "expected_se_numbers": [
+      220
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      74,
+      32,
+      207,
+      45,
+      270
+    ]
+  },
+  {
+    "question": "Which proposal added a package manager subcommand that builds and launches an executable target in one step?",
+    "type": "identify",
+    "expected_se_numbers": [
+      179
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.2,
+    "retrieved_se_numbers": [
+      294,
+      303,
+      162,
+      238,
+      179
+    ]
+  },
+  {
+    "question": "Which proposal added access-level modifiers on import declarations?",
+    "type": "identify",
+    "expected_se_numbers": [
+      409
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      409,
+      25,
+      119,
+      117,
+      522
+    ]
+  },
+  {
+    "question": "Which proposal added an in-place way to delete every element of a collection matching a predicate?",
+    "type": "identify",
+    "expected_se_numbers": [
+      197
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      197,
+      74,
+      270,
+      165,
+      120
+    ]
+  },
+  {
+    "question": "Which proposal added dependency version pinning to the package manager?",
+    "type": "identify",
+    "expected_se_numbers": [
+      145
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      145,
+      175,
+      301,
+      201,
+      219
+    ]
+  },
+  {
+    "question": "Which proposal added multiple trailing closures?",
+    "type": "identify",
+    "expected_se_numbers": [
+      279
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      279,
+      286,
+      56,
+      508,
+      257
+    ]
+  },
+  {
+    "question": "Which proposal added warning control settings to the package manager?",
+    "type": "identify",
+    "expected_se_numbers": [
+      480
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      480,
+      238,
+      236,
+      301,
+      145
+    ]
+  },
+  {
+    "question": "Which proposal allows building a pattern matcher from a string at run time rather than at compile time?",
+    "type": "identify",
+    "expected_se_numbers": [
+      355
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      350,
+      355,
+      351,
+      359,
+      432
+    ]
+  },
+  {
+    "question": "Which proposal cleaned up the standard library's whole-number types so they work in generic code?",
+    "type": "identify",
+    "expected_se_numbers": [
+      104
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      104,
+      437,
+      246,
+      390,
+      452
+    ]
+  },
+  {
+    "question": "Which proposal defined when a declaration from another module counts as being in scope?",
+    "type": "identify",
+    "expected_se_numbers": [
+      444
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      444,
+      25,
+      386,
+      522,
+      169
+    ]
+  },
+  {
+    "question": "Which proposal deprecated a contested Sequence overload and gave the same behaviour a clearer name?",
+    "type": "identify",
+    "expected_se_numbers": [
+      187
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      187,
+      203,
+      544,
+      147,
+      533
+    ]
+  },
+  {
+    "question": "Which proposal lets a generic type adopt a protocol only when its type arguments satisfy certain requirements?",
+    "type": "identify",
+    "expected_se_numbers": [
+      143
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      143,
+      309,
+      470,
+      346,
+      142
+    ]
+  },
+  {
+    "question": "Which proposal lets a value of a user-defined type be invoked with function call syntax?",
+    "type": "identify",
+    "expected_se_numbers": [
+      253
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      253,
+      216,
+      29,
+      293,
+      66
+    ]
+  },
+  {
+    "question": "Which proposal made type inference work for closures whose body has more than one statement?",
+    "type": "identify",
+    "expected_se_numbers": [
+      326
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      326,
+      380,
+      415,
+      493,
+      413
+    ]
+  },
+  {
+    "question": "Which proposal permits awaiting an asynchronous call inside a block that runs on scope exit?",
+    "type": "identify",
+    "expected_se_numbers": [
+      493
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      493,
+      296,
+      317,
+      417,
+      306
+    ]
+  },
+  {
+    "question": "Which proposal set out the naming conventions meant to make libraries feel like part of the language?",
+    "type": "identify",
+    "expected_se_numbers": [
+      23
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      86,
+      129,
+      41,
+      59,
+      115
+    ]
+  },
+  {
+    "question": "What changes for a public enumeration that a non-resilient library marks as extensible?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      487
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      487,
+      461,
+      192,
+      518,
+      260
+    ]
+  },
+  {
+    "question": "What did SE-0451 introduce?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      451
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      451,
+      456,
+      450,
+      510,
+      187
+    ]
+  },
+  {
+    "question": "What do the key path based variants of dot-syntax member access provide over the string based form?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      252
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      252,
+      484,
+      299,
+      479,
+      418
+    ]
+  },
+  {
+    "question": "What does Advanced Observation Tracking add?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      506
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      506,
+      395,
+      475,
+      270,
+      374
+    ]
+  },
+  {
+    "question": "What does SE-0143 make possible?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      143
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      143,
+      253,
+      443,
+      25,
+      243
+    ]
+  },
+  {
+    "question": "What does SE-0220 add to Sequence?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      220
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      207,
+      100,
+      132,
+      94,
+      32
+    ]
+  },
+  {
+    "question": "What does SE-0277 add to Swift?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      277
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      277,
+      270,
+      235,
+      511,
+      74
+    ]
+  },
+  {
+    "question": "What does an access-level modifier on an import declaration control?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      409
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      409,
+      478,
+      386,
+      25,
+      117
+    ]
+  },
+  {
+    "question": "What does it mean for a value of a user-defined type to be invoked with function call syntax?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      253
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      253,
+      216,
+      293,
+      102,
+      328
+    ]
+  },
+  {
+    "question": "What does package version pinning do?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      145
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      145,
+      175,
+      82,
+      150,
+      534
+    ]
+  },
+  {
+    "question": "What does the @inline(always) attribute proposal do?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      496
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      496,
+      550,
+      497,
+      73,
+      492
+    ]
+  },
+  {
+    "question": "What does the in-place collection operation that takes a predicate remove?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      197
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      197,
+      270,
+      357,
+      240,
+      132
+    ]
+  },
+  {
+    "question": "What does wrapping a name in backticks allow that ordinary names cannot contain?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      451
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      451,
+      491,
+      5,
+      1,
+      465
+    ]
+  },
+  {
+    "question": "What governs whether a name declared in another module is considered in scope?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      444
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      444,
+      491,
+      386,
+      531,
+      25
+    ]
+  },
+  {
+    "question": "What is 'weak let'?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      481
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      481,
+      79,
+      365,
+      317,
+      414
+    ]
+  },
+  {
+    "question": "What is SE-0304 about?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      304
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      304,
+      403,
+      325,
+      526,
+      384
+    ]
+  },
+  {
+    "question": "What is the 'existential any' proposal about?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      335
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      156,
+      335,
+      362,
+      352,
+      309
+    ]
+  },
+  {
+    "question": "What is the point of writing only part of a type and leaving the rest to inference?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      315
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      315,
+      258,
+      108,
+      326,
+      244
+    ]
+  },
+  {
+    "question": "What is the use of indexing a type directly rather than one of its instances?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      254
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      65,
+      240,
+      393,
+      447,
+      312
+    ]
+  },
+  {
+    "question": "What is typed throws in Swift?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      413
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      413,
+      421,
+      528,
+      520,
+      476
+    ]
+  },
+  {
+    "question": "What problem does SE-0315 solve?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      315
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      242,
+      450,
+      315,
+      104,
+      417
+    ]
+  },
+  {
+    "question": "Which package manager subcommand builds and launches an executable target, and what does it do?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      179
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      294,
+      403,
+      303,
+      332,
+      500
+    ]
+  },
+  {
+    "question": "Which proposal laid out Swift's naming conventions, and what did it cover?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      23
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      88,
+      129,
+      452,
+      41,
+      115
+    ]
+  },
+  {
+    "question": "In which Swift version did Character properties ship?",
+    "type": "version",
+    "expected_se_numbers": [
+      221
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      221,
+      178,
+      355,
+      209,
+      211
+    ]
+  },
+  {
+    "question": "In which Swift version did conditional conformances ship?",
+    "type": "version",
+    "expected_se_numbers": [
+      143
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      143,
+      58,
+      453,
+      426,
+      261
+    ]
+  },
+  {
+    "question": "In which Swift version did count(where:) arrive?",
+    "type": "version",
+    "expected_se_numbers": [
+      220
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      220,
+      357,
+      333,
+      453,
+      437
+    ]
+  },
+  {
+    "question": "What Swift version added type placeholders?",
+    "type": "version",
+    "expected_se_numbers": [
+      315
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      315,
+      460,
+      361,
+      483,
+      456
+    ]
+  },
+  {
+    "question": "What Swift version added weak let?",
+    "type": "version",
+    "expected_se_numbers": [
+      481
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      481,
+      79,
+      365,
+      512,
+      269
+    ]
+  },
+  {
+    "question": "What Swift version introduced compactMap?",
+    "type": "version",
+    "expected_se_numbers": [
+      187
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      187,
+      218,
+      222,
+      510,
+      244
+    ]
+  },
+  {
+    "question": "What Swift version shipped raw identifiers?",
+    "type": "version",
+    "expected_se_numbers": [
+      451
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      451,
+      525,
+      200,
+      354,
+      28
+    ]
+  },
+  {
+    "question": "Which Swift version added Float16?",
+    "type": "version",
+    "expected_se_numbers": [
+      277
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      277,
+      80,
+      426,
+      67,
+      525
+    ]
+  },
+  {
+    "question": "Which Swift version introduced actors?",
+    "type": "version",
+    "expected_se_numbers": [
+      306
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      306,
+      327,
+      338,
+      316,
+      392
+    ]
+  },
+  {
+    "question": "Which Swift version introduced the 'any' keyword requirement for existentials?",
+    "type": "version",
+    "expected_se_numbers": [
+      335
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      335,
+      362,
+      309,
+      156,
+      352
+    ]
+  },
+  {
+    "question": "Which Swift version removed C-style for loops?",
+    "type": "version",
+    "expected_se_numbers": [
+      7
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      7,
+      94,
+      105,
+      50,
+      6
+    ]
+  },
+  {
+    "question": "Which Swift version shipped async/await?",
+    "type": "version",
+    "expected_se_numbers": [
+      296
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      298,
+      296,
+      362,
+      314,
+      304
+    ]
+  }
+]
