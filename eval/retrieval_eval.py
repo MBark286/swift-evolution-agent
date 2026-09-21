@@ -114,7 +114,7 @@ def evaluate(retriever: Retriever, golden: list[GoldenQuestion], k: int = 5) -> 
     )
 
 
-def _build_retriever(mode: str, records: list[ChunkRecord]) -> Retriever:
+def build_retriever(mode: str, records: list[ChunkRecord]) -> Retriever:
     dense = DenseRetriever(FastEmbedEmbedder(), QdrantClient(location=":memory:"))
     if mode == "dense":
         dense.build(records)
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
 
     records = load_chunk_records(args.chunks_path)
     golden = load_golden_set(args.golden_path, None if args.split == "all" else args.split)
-    retriever = _build_retriever(args.mode, records)
+    retriever = build_retriever(args.mode, records)
 
     report = evaluate(retriever, golden, k=args.k)
     unanswerable = report.num_questions - report.num_answerable
