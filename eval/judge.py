@@ -5,8 +5,8 @@ Binary only, never a 1-5 scale (this project's non-negotiable). An
 unparseable or missing verdict line defaults to false - the judge must earn
 a "true", not be given the benefit of the doubt. This judge itself must be
 validated against hand labels before it means anything; that measurement
-is recorded in the docs, and is what removed ABSTAINED_CORRECTLY from the
-model's job.
+is eval/judge_validation.py, and is what removed ABSTAINED_CORRECTLY from
+the model's job.
 
 CITED is deliberately not an LLM judgment: on real generations, the model
 judge marked a well-formed [SE-NNNN, "Section"] citation as CITED: true even

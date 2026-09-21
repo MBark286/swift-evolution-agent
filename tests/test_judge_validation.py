@@ -1,0 +1,83 @@
+"""TPR/TNR arithmetic, and the integrity of the committed label files."""
+
+from __future__ import annotations
+
+from eval.judge_validation import (
+    CRITERIA,
+    load_labelled_answers,
+    load_reference,
+    mechanical_verdicts,
+    rates,
+)
+
+
+def test_rates_separates_agreement_on_true_from_agreement_on_false() -> None:
+    reference = {(1, "grounded"): True, (2, "grounded"): True, (3, "grounded"): False}
+    verdicts = {
+        1: {"grounded": True},  # true positive
+        2: {"grounded": False},  # false negative
+        3: {"grounded": True},  # false positive
+    }
+
+    result = rates(verdicts, reference, "grounded")
+
+    assert (result.tpr, result.tnr) == (0.5, 0.0)
+
+
+def test_a_judge_that_always_says_true_scores_a_perfect_tpr_and_a_zero_tnr() -> None:
+    """The failure mode this whole module exists to expose: a criterion that is
+    always true looks excellent on accuracy and carries no information."""
+    reference = {(i, "correct"): i < 8 for i in range(10)}
+    verdicts = {i: {"correct": True} for i in range(10)}
+
+    result = rates(verdicts, reference, "correct")
+
+    assert result.tpr == 1.0
+    assert result.tnr == 0.0
+
+
+def test_rates_ignores_criteria_and_answers_the_reference_does_not_cover() -> None:
+    reference = {(1, "grounded"): True, (1, "correct"): False}
+    verdicts = {1: {"grounded": True, "correct": False}, 99: {"grounded": False, "correct": False}}
+
+    result = rates(verdicts, reference, "grounded")
+
+    assert (result.true_positives, result.false_negatives) == (1, 0)
+    assert (result.true_negatives, result.false_positives) == (0, 0)
+
+
+def test_a_criterion_with_no_negative_examples_reports_no_tnr_rather_than_zero() -> None:
+    result = rates({1: {"grounded": True}}, {(1, "grounded"): True}, "grounded")
+
+    assert result.tpr == 1.0
+    assert result.tnr is None
+
+
+def test_the_committed_labelled_answers_are_complete() -> None:
+    answers = load_labelled_answers()
+
+    assert len(answers) == 71
+    assert {len(a.chunks) for a in answers} == {5}
+    assert all(a.answer and a.question for a in answers)
+    assert all(set(a.recorded_verdict) >= {"grounded", "correct"} for a in answers)
+
+
+def test_every_reference_judgment_points_at_a_labelled_answer() -> None:
+    answers = {a.answer_id for a in load_labelled_answers()}
+    reference = load_reference()
+
+    assert len(reference) == 213
+    assert {criterion for _, criterion in reference} == set(CRITERIA)
+    assert {answer_id for answer_id, _ in reference} <= answers
+
+
+def test_the_mechanical_abstention_rule_matches_the_reference_exactly() -> None:
+    """The measurement that took ABSTAINED_CORRECTLY away from the model: the
+    rule agrees with every hand-checked label, where the model judge never
+    once recognised a wrong abstention."""
+    result = rates(
+        mechanical_verdicts(load_labelled_answers()), load_reference(), "abstained_correctly"
+    )
+
+    assert result.tpr == 1.0
+    assert result.tnr == 1.0

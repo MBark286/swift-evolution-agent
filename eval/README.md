@@ -1,0 +1,118 @@
+# Evaluation
+
+Every number this project reports is produced by a command in this directory, from a file in this
+directory.
+A claim with no command behind it does not belong in the README.
+
+## Question sets
+
+| File | Questions | Split field | What it is |
+|---|---|---|---|
+| `golden.jsonl` | 112 | `dev` (71), `heldout` (41) | Written against the corpus while building the system. |
+| `golden_forum.jsonl` | 58 | `forum` | Real questions asked by Swift users, mapped onto the proposals that answer them. |
+
+Both files use the same schema: `question`, `expected_se_numbers`, `type`, `expected_answer_sketch`,
+`split`.
+An empty `expected_se_numbers` marks a question the corpus cannot answer; those are excluded from
+recall@k and MRR, and are what the abstention criterion is measured on.
+
+`golden_forum.jsonl` carries three extra fields, which `load_golden_set` ignores:
+
+- `source_topic_id` and `source_url`: the thread the question came from, so any mapping can be
+  checked against what the person actually asked.
+- `mapping_evidence`: how the question was tied to its proposals.
+  `thread_cites` (3 rows) means a reply in the thread names the proposal, and `thread_cites_pitch`
+  (1 row) that it names the pitch the proposal came from.
+  `proposal_text` (46 rows) means the proposal itself was found to contain the answer.
+  `out_of_corpus` (5) and `hard_negative` (3) mark the two kinds of unanswerable question: the
+  second is one whose subject is in the corpus while its answer is not.
+- `mapping_rechecked`: the mapping and the answer sketch were re-derived from the proposal sources a
+  second time, independently of the pass that wrote them. That pass corrected 5 rows: two answer
+  sketches that stated something their proposal does not say, two rows that named one proposal where
+  the answer is spread over three, and one question labelled unanswerable that the corpus does
+  answer.
+
+### Why the forum set exists
+
+The golden set was written by someone reading the proposals, and it shows.
+Measured with `eval.overlap`, the share of a question's content words that already appear in the
+target proposal's opening sections is:
+
+| Set | n | mean | median |
+|---|---|---|---|
+| `golden.jsonl` dev | 61 | 0.65 | 0.75 |
+| `golden.jsonl` heldout | 35 | 0.69 | 0.80 |
+| `golden_forum.jsonl` | 50 | 0.54 | 0.54 |
+
+A held-out split protects against tuning on the questions.
+It does not protect against the questions having been written in the vocabulary of their own answer,
+which is why a recall figure on `golden.jsonl` is an upper bound rather than an estimate.
+
+The forum set is smaller and more honest, and it has its own weaknesses, which any number measured
+on it has to be reported with:
+
+- 50 answerable questions means a confidence interval of roughly plus or minus 0.10 on recall.
+- Only 4 of the 50 mappings are confirmed by the thread itself; the rest were established by reading
+  the proposals.
+- The distribution follows what people ask about, so concurrency and generics dominate and there are
+  no version-lookup questions at all.
+
+**The forum set is a test set.** Nothing is tuned against it, and per-question results on it are not
+read while deciding a retrieval change. The day that happens it stops measuring anything and has to
+be reported as burnt.
+
+## Labels
+
+`labels/judge_labeling_set.jsonl` holds 71 real answers with the question, the excerpts the system
+retrieved, and the verdict the judge recorded at the time.
+`labels/judge_reference.jsonl` holds 213 reference judgments, one per answer and criterion, each
+marked `unanimous` where every labeller agreed or `arbitrated` where they did not and a person
+decided.
+
+`cited` has no reference labels: it was taken away from the model judge on a single observed failure
+rather than a measured rate.
+175 of the 213 judgments are unanimous and were never re-read by a person, so a mistake every
+labeller shares is a mistake the reference now contains.
+
+## Commands
+
+Each takes the chunk index built by the ingest step, and the proposal sources where noted.
+
+Retrieval, with confidence intervals and a by-type breakdown:
+
+```bash
+python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --split heldout
+```
+
+Comparing two configurations, paired on the questions they share:
+
+```bash
+python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --save after.json
+python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --baseline before.json
+```
+
+How much of each question was already written in its own answer:
+
+```bash
+python -m eval.overlap eval/golden_forum.jsonl path/to/proposals --split forum
+```
+
+How far the judge can be trusted. `--source recorded` scores the stored verdicts and needs no model;
+`--source rerun` calls the judge again, which is what any change to the judge has to be measured
+with:
+
+```bash
+python -m eval.judge_validation
+```
+
+Its result, and the reason `abstained_correctly` is no longer asked of the model:
+
+| Criterion | TPR | TNR |
+|---|---|---|
+| `grounded` | 0.67 (n=55) | 0.75 (n=16) |
+| `correct` | 0.63 (n=52) | 0.74 (n=19) |
+| `abstained_correctly`, asked of the model | 0.98 (n=61) | 0.00 (n=10) |
+| `abstained_correctly`, decided mechanically | 1.00 (n=61) | 1.00 (n=10) |
+
+A judge that says "true" to everything scores a perfect TPR and measures nothing.
+TNR is the column that catches it, and it is the one an accuracy figure hides.

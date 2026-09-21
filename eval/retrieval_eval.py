@@ -78,43 +78,65 @@ class EvalReport:
     num_answerable: int
 
 
-def evaluate(retriever: Retriever, golden: list[GoldenQuestion], k: int = 5) -> EvalReport:
+@dataclass(frozen=True)
+class QuestionResult:
+    """One answerable question's contribution to recall@k and MRR.
+
+    Kept per question, not just averaged, because a confidence interval and a
+    by-type breakdown both need the individual values, and retrieval is far
+    too slow to re-run once per reported number (see eval.bootstrap)."""
+
+    question: GoldenQuestion
+    recall: float
+    reciprocal_rank: float
+    retrieved_se_numbers: list[int | None]
+
+
+def evaluate_per_question(
+    retriever: Retriever, golden: list[GoldenQuestion], k: int = 5
+) -> list[QuestionResult]:
     """recall@k: for each question, the fraction of its expected SE numbers that
     appear anywhere in the top k (partial credit for multi-answer 'comparison'
     questions - finding one of two expected proposals is 0.5, not a full hit).
     MRR: 1/rank of the first expected SE number seen (0 if none), which is the
     standard definition regardless of how many answers a question expects -
     MRR asks how fast you see *a* relevant result, not all of them.
-    Both are averaged over answerable questions only."""
-    answerable = [q for q in golden if q.expected_se_numbers]
-    recalls: list[float] = []
-    reciprocal_ranks: list[float] = []
+    Unanswerable questions are skipped: they have no SE number to rank."""
+    results: list[QuestionResult] = []
 
-    for question in answerable:
+    for question in golden:
+        if not question.expected_se_numbers:
+            continue
         expected = set(question.expected_se_numbers)
-        results = retriever.search(question.question, k=k)
+        hits = retriever.search(question.question, k=k)
+        retrieved = [hit.chunk.se_number for hit in hits]
 
-        found = {result.chunk.se_number for result in results} & expected
-        recalls.append(len(found) / len(expected))
+        rank = next((i for i, se in enumerate(retrieved, start=1) if se in expected), None)
+        results.append(
+            QuestionResult(
+                question=question,
+                recall=len(set(retrieved) & expected) / len(expected),
+                reciprocal_rank=1.0 / rank if rank is not None else 0.0,
+                retrieved_se_numbers=retrieved,
+            )
+        )
+    return results
 
-        rank = None
-        for i, result in enumerate(results, start=1):
-            if result.chunk.se_number in expected:
-                rank = i
-                break
-        reciprocal_ranks.append(1.0 / rank if rank is not None else 0.0)
 
-    denominator = len(answerable) or 1
+def evaluate(retriever: Retriever, golden: list[GoldenQuestion], k: int = 5) -> EvalReport:
+    """recall@k and MRR, averaged over the answerable questions only."""
+    results = evaluate_per_question(retriever, golden, k=k)
+    denominator = len(results) or 1
     return EvalReport(
         k=k,
-        recall_at_k=sum(recalls) / denominator,
-        mrr=sum(reciprocal_ranks) / denominator,
+        recall_at_k=sum(r.recall for r in results) / denominator,
+        mrr=sum(r.reciprocal_rank for r in results) / denominator,
         num_questions=len(golden),
-        num_answerable=len(answerable),
+        num_answerable=len(results),
     )
 
 
-def _build_retriever(mode: str, records: list[ChunkRecord]) -> Retriever:
+def build_retriever(mode: str, records: list[ChunkRecord]) -> Retriever:
     dense = DenseRetriever(FastEmbedEmbedder(), QdrantClient(location=":memory:"))
     if mode == "dense":
         dense.build(records)
@@ -141,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
 
     records = load_chunk_records(args.chunks_path)
     golden = load_golden_set(args.golden_path, None if args.split == "all" else args.split)
-    retriever = _build_retriever(args.mode, records)
+    retriever = build_retriever(args.mode, records)
 
     report = evaluate(retriever, golden, k=args.k)
     unanswerable = report.num_questions - report.num_answerable
