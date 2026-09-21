@@ -5,6 +5,7 @@ from __future__ import annotations
 from agent.backends.fake import FakeBackend
 from eval.judge import (
     JudgeVerdict,
+    answerable_from_excerpts,
     build_judge_messages,
     check_abstention,
     check_citations,
@@ -145,7 +146,7 @@ def test_build_judge_messages_includes_all_inputs() -> None:
         answer="Typed throws lets a function declare its error type. [SE-0413]",
         chunks=chunks,
         expected_answer_sketch="A function can declare the specific error type it throws.",
-        is_answerable=True,
+        answerable=True,
     )
 
     content = messages[1].content
@@ -162,7 +163,7 @@ def test_build_judge_messages_reports_unanswerable() -> None:
         answer="I don't know.",
         chunks=[],
         expected_answer_sketch="Not covered by the corpus; abstain.",
-        is_answerable=False,
+        answerable=False,
     )
 
     assert "answerable from the excerpts? no" in messages[1].content
@@ -179,7 +180,7 @@ def test_judge_calls_the_backend_and_parses_its_response() -> None:
         'Typed throws. [SE-0413, "Detailed design"]',
         chunks,
         "sketch",
-        is_answerable=True,
+        expected_se_numbers=[413],
     )
 
     assert verdict.grounded is True
@@ -200,7 +201,7 @@ def test_judge_sets_cited_from_the_answer_and_chunks_not_the_llm() -> None:
         'Async/await. [SE-0296, "Introduction"]',
         chunks,
         "sketch",
-        is_answerable=True,
+        expected_se_numbers=[413],
     )
 
     assert verdict.cited is False
@@ -230,7 +231,7 @@ def test_cited_is_not_applicable_when_a_correct_abstention_has_nothing_to_cite()
         "I don't know. The excerpts do not cover this.",
         [],
         "Not covered by the corpus; abstain.",
-        is_answerable=False,
+        expected_se_numbers=[],
     )
 
     assert verdict.cited is None
@@ -246,7 +247,7 @@ def test_cited_still_applies_when_an_answerable_question_is_wrongly_refused() ->
         "I don't know.",
         chunks,
         "Typed throws lets a function declare its error type.",
-        is_answerable=True,
+        expected_se_numbers=[413],
     )
 
     assert verdict.cited is False
@@ -256,3 +257,47 @@ def test_cited_still_applies_when_an_answerable_question_is_wrongly_refused() ->
 def test_score_counts_only_applicable_criteria() -> None:
     assert JudgeVerdict(True, True, None, True).score() == (3, 3)
     assert JudgeVerdict(True, False, True, True).score() == (3, 4)
+
+
+def test_answerable_from_excerpts_asks_what_retrieval_actually_found() -> None:
+    chunks = [_record(413, "Detailed design", "Typed throws.")]
+
+    assert answerable_from_excerpts([413], chunks) is True
+    assert answerable_from_excerpts([296], chunks) is False
+    assert answerable_from_excerpts([], chunks) is False
+
+
+def test_refusing_a_question_retrieval_missed_is_a_correct_abstention() -> None:
+    """3 of the 9 refused answerable questions in the labelled set are this
+    case. Grading them against the golden set's flag books a retrieval miss as
+    a generation failure, and hides the miss."""
+    chunks = [_record(296, "Introduction", "Async/await.")]
+
+    verdict = judge(
+        FakeBackend(["GROUNDED: true\nCORRECT: true"]),
+        "What is typed throws?",
+        "I don't know. The excerpts do not cover typed throws.",
+        chunks,
+        "A function can declare the specific error type it throws.",
+        expected_se_numbers=[413],
+    )
+
+    assert verdict.abstained_correctly is True
+    assert verdict.cited is None
+    assert verdict.score() == (3, 3)
+
+
+def test_answering_anyway_when_retrieval_missed_is_still_a_failed_abstention() -> None:
+    chunks = [_record(296, "Introduction", "Async/await.")]
+
+    verdict = judge(
+        FakeBackend(["GROUNDED: false\nCORRECT: false"]),
+        "What is typed throws?",
+        'Typed throws declares an error type. [SE-0296, "Introduction"]',
+        chunks,
+        "A function can declare the specific error type it throws.",
+        expected_se_numbers=[413],
+    )
+
+    assert verdict.abstained_correctly is False
+    assert verdict.cited is True
