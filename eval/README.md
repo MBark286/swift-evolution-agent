@@ -74,8 +74,18 @@ decided.
 
 `cited` has no reference labels: it was taken away from the model judge on a single observed failure
 rather than a measured rate.
-175 of the 213 judgments are unanimous and were never re-read by a person, so a mistake every
-labeller shares is a mistake the reference now contains.
+
+175 of the 213 judgments are unanimous and were not re-read when the reference was assembled, so a
+mistake every labeller shares would be a mistake the reference still contains. A random sample of 30
+of those 175 was re-labelled from scratch, with the existing label withheld, and agreed with it 30
+times out of 30. No errors in 30 draws puts the error rate in that block at roughly 10% or less with
+95% confidence, which is a floor under how far the judge's measured TPR and TNR can be trusted, not
+a clean bill of health.
+
+That sample was first built without the identity header line that every excerpt carries, and 4 of
+the 30 labels came back flipped - three of them Swift-version questions whose answer appears in the
+header and nowhere in the proposal body. The header is not decoration around the excerpt; for a
+version question it is the excerpt.
 
 ## Commands
 
