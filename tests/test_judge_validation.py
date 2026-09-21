@@ -10,6 +10,7 @@ from eval.judge_validation import (
     mechanical_verdicts,
     rates,
     rerun_verdicts,
+    stale_abstention_labels,
 )
 
 
@@ -109,3 +110,18 @@ def test_rerun_verdicts_reads_the_judge_not_the_recorded_values() -> None:
 
     assert verdicts[answer.answer_id]["grounded"] is False
     assert verdicts[answer.answer_id]["correct"] is False
+
+
+def test_stale_abstention_labels_names_the_answers_the_rule_change_moved() -> None:
+    """abstained_correctly used to ask whether the corpus can answer, and now
+    asks whether the excerpts could. The two differ exactly where retrieval
+    missed, and the committed labels predate the change."""
+    stale = stale_abstention_labels(load_labelled_answers())
+
+    assert stale, "the labelled set contains retrieval misses, so some labels must be stale"
+    answers = {a.answer_id: a for a in load_labelled_answers()}
+    for answer_id in stale:
+        answer = answers[answer_id]
+        retrieved = {c.se_number for c in answer.chunks}
+        assert answer.is_answerable
+        assert not (set(answer.expected_se_numbers) & retrieved)

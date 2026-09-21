@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent.backends.base import LLMBackend
-from eval.judge import check_abstention, judge
+from eval.judge import answerable_from_excerpts, check_abstention, judge
 from retrieval.dense import ChunkRecord
 
 LABELS_DIR = Path(__file__).parent / "labels"
@@ -147,6 +147,22 @@ def mechanical_verdicts(answers: list[LabelledAnswer]) -> dict[int, dict[str, bo
     }
 
 
+def stale_abstention_labels(answers: list[LabelledAnswer]) -> list[int]:
+    """Answers whose abstention label was decided under the superseded rule.
+
+    `abstained_correctly` used to ask whether the corpus can answer the
+    question; it now asks whether the excerpts in front of the model could.
+    The two differ exactly where retrieval missed, and the reference labels
+    predate the change, so on those answers a rerun is being scored against a
+    question nobody is asking any more. Reporting the rate without saying so
+    would turn a definition change into an apparent regression."""
+    return [
+        a.answer_id
+        for a in answers
+        if a.is_answerable != answerable_from_excerpts(a.expected_se_numbers, a.chunks)
+    ]
+
+
 def rerun_verdicts(
     answers: list[LabelledAnswer], backend: LLMBackend, progress: bool = True
 ) -> dict[int, dict[str, bool]]:
@@ -197,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     label = args.model if args.source == "rerun" and args.model else args.source
     print(f"\n=== the model judge ({label}), against the reference ===")
     print(f"{'criterion':<22} {'rates':<44} meets the 0.80 bar")
+    stale = stale_abstention_labels(answers)
     for criterion in CRITERIA:
         result = rates(verdicts, reference, criterion)
         clears = (
@@ -204,11 +221,24 @@ def main(argv: list[str] | None = None) -> int:
             and result.tnr is not None
             and min(result.tpr, result.tnr) >= 0.80
         )
-        print(f"  {criterion:<22} {str(result):<44} {'yes' if clears else 'no'}")
+        note = "yes" if clears else "no"
+        if criterion == "abstained_correctly" and args.source == "rerun" and stale:
+            note = f"not comparable, {len(stale)} labels predate the rule change"
+        print(f"  {criterion:<22} {str(result):<44} {note}")
 
     mechanical = mechanical_verdicts(answers)
-    print("\n=== the same criterion decided mechanically ===")
+    print(
+        "\n=== the same criterion, decided mechanically under the rule the labels used ==="
+    )
     print(f"  {'abstained_correctly':<22} {rates(mechanical, reference, 'abstained_correctly')}")
+    if stale:
+        print(
+            f"\n{len(stale)} answers are answerable from the corpus but not from their excerpts "
+            f"({', '.join(str(i) for i in stale)})."
+        )
+        print(
+            "Their abstention labels answer the question the criterion asked before it was fixed."
+        )
     return 0
 
 
