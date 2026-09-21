@@ -227,9 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {criterion:<22} {str(result):<44} {note}")
 
     mechanical = mechanical_verdicts(answers)
-    print(
-        "\n=== the same criterion, decided mechanically under the rule the labels used ==="
-    )
+    print("\n=== the same criterion, decided mechanically under the rule the labels used ===")
     print(f"  {'abstained_correctly':<22} {rates(mechanical, reference, 'abstained_correctly')}")
     if stale:
         print(
