@@ -1,0 +1,810 @@
+[
+  {
+    "question": "What is the difference between `any` and `some`?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      335,
+      244
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      352,
+      521,
+      328,
+      335,
+      244
+    ]
+  },
+  {
+    "question": "Is there a difference between using `any` and `some` for a function parameter?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      341,
+      335
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      352,
+      431,
+      341,
+      251,
+      335
+    ]
+  },
+  {
+    "question": "Why do I get \"Type 'any Protocol' cannot conform to 'Protocol'\" when I pass a protocol-typed value to a generic function?",
+    "type": "identify",
+    "expected_se_numbers": [
+      352
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      352,
+      390,
+      299,
+      246,
+      347
+    ]
+  },
+  {
+    "question": "When am I allowed to write a protocol with its associated type in angle brackets, like `P<Int>`, and use it as a type?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      346,
+      353
+    ],
+    "recall": 0.5,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      346,
+      361,
+      358,
+      335,
+      108
+    ]
+  },
+  {
+    "question": "Is it possible to use protocols with associated types as opaque return types?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      244
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      244,
+      346,
+      341,
+      360,
+      353
+    ]
+  },
+  {
+    "question": "Why can't actors call their own instance methods within their initializers?",
+    "type": "identify",
+    "expected_se_numbers": [
+      327
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      327,
+      344,
+      414,
+      306,
+      336
+    ]
+  },
+  {
+    "question": "Why can I read an actor's property from outside with `await` but not set it with `await`?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      306
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      310,
+      327,
+      306,
+      336,
+      392
+    ]
+  },
+  {
+    "question": "Question on implicit copy in SE-0377: when is a `borrowing` or `consuming` parameter allowed to be copied implicitly?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      377
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      377,
+      390,
+      515,
+      437,
+      432
+    ]
+  },
+  {
+    "question": "Doesn't Swift already borrow immutable struct arguments by default? Why would I write `borrowing`?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      377
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      377,
+      390,
+      507,
+      437,
+      432
+    ]
+  },
+  {
+    "question": "So, what does Sendable actually mean?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      302
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      430,
+      518,
+      337,
+      538,
+      418
+    ]
+  },
+  {
+    "question": "Why aren't public non-frozen enums implicitly Sendable, even though nobody else can add cases?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      302
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      192,
+      410,
+      302,
+      487,
+      518
+    ]
+  },
+  {
+    "question": "Why does `Mutex` let me put a non-Sendable value inside it and still be Sendable?",
+    "type": "identify",
+    "expected_se_numbers": [
+      433
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      433,
+      538,
+      418,
+      414,
+      327
+    ]
+  },
+  {
+    "question": "How do I use `async let` with functions that return Void?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      317
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.2,
+    "retrieved_se_numbers": [
+      533,
+      446,
+      296,
+      281,
+      317
+    ]
+  },
+  {
+    "question": "Is Task cancellation totally cooperative?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      304
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      304,
+      526,
+      504,
+      317,
+      493
+    ]
+  },
+  {
+    "question": "How do result builders handle if / else-if / else chains?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      289
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      289,
+      373,
+      380,
+      327,
+      290
+    ]
+  },
+  {
+    "question": "How can my result builder support for-loops?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      289
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      289,
+      351,
+      373,
+      348,
+      508
+    ]
+  },
+  {
+    "question": "Property observers vs property wrappers: can a wrapped property have `willSet`/`didSet`, and how do they interact?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      258,
+      268
+    ],
+    "recall": 0.5,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      258,
+      310,
+      366,
+      395,
+      30
+    ]
+  },
+  {
+    "question": "Is it possible to have multiple statements in a branch when using `switch` as an expression?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      380
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      380,
+      279,
+      43,
+      105,
+      276
+    ]
+  },
+  {
+    "question": "How can I write a function that is generic over any number of differently-typed arguments (variadic generics)?",
+    "type": "identify",
+    "expected_se_numbers": [
+      393
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      393,
+      398,
+      341,
+      352,
+      452
+    ]
+  },
+  {
+    "question": "How do multiple '@'-style macros on the same declaration compose?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      389
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      397,
+      389,
+      522,
+      382,
+      415
+    ]
+  },
+  {
+    "question": "Can a macro add an attribute to the type it is attached to?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      389
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      389,
+      402,
+      476,
+      407,
+      415
+    ]
+  },
+  {
+    "question": "Why are `Regex.firstMatch(in:)` and friends marked `throws`?",
+    "type": "identify",
+    "expected_se_numbers": [
+      350,
+      351,
+      357
+    ],
+    "recall": 0.6666666666666666,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      350,
+      363,
+      351,
+      448,
+      355
+    ]
+  },
+  {
+    "question": "Is there documentation for the syntax accepted inside Swift regex literals?",
+    "type": "identify",
+    "expected_se_numbers": [
+      355
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      354,
+      448,
+      350,
+      355,
+      351
+    ]
+  },
+  {
+    "question": "Why doesn't Swift make functions declare which error types they throw, like Java does?",
+    "type": "identify",
+    "expected_se_numbers": [
+      413
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      413,
+      53,
+      302,
+      235,
+      112
+    ]
+  },
+  {
+    "question": "Is it possible to specify the error type thrown by a protocol method?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      413
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      413,
+      336,
+      302,
+      112,
+      344
+    ]
+  },
+  {
+    "question": "How do I call a `rethrows` function from inside a function that uses typed throws?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      413
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      413,
+      296,
+      476,
+      528,
+      533
+    ]
+  },
+  {
+    "question": "What are the differences between Swift 5 with all upcoming features enabled, and Swift 6?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      362,
+      337
+    ],
+    "recall": 0.5,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      362,
+      379,
+      486,
+      286,
+      434
+    ]
+  },
+  {
+    "question": "Key paths as functions: why can't I call a key path directly, like `(\\String.count)(\"Hey\")`?",
+    "type": "identify",
+    "expected_se_numbers": [
+      249
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      249,
+      252,
+      310,
+      416,
+      418
+    ]
+  },
+  {
+    "question": "What is the `\\.self` key path and what is it for?",
+    "type": "identify",
+    "expected_se_numbers": [
+      227
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      227,
+      252,
+      161,
+      249,
+      418
+    ]
+  },
+  {
+    "question": "Why must subscript parameter types be Hashable to be used in key paths?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      161
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      188,
+      161,
+      302,
+      254,
+      310
+    ]
+  },
+  {
+    "question": "Why do I get \"Dynamic key path member lookup cannot refer to static member\"? Can key paths refer to static properties?",
+    "type": "identify",
+    "expected_se_numbers": [
+      438
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      252,
+      254,
+      438,
+      484,
+      479
+    ]
+  },
+  {
+    "question": "Why can't I form a key path to an actor-isolated property?",
+    "type": "identify",
+    "expected_se_numbers": [
+      306
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      306,
+      418,
+      313,
+      431,
+      414
+    ]
+  },
+  {
+    "question": "Why does `if case` behave differently from `switch` when matching a noncopyable enum?",
+    "type": "identify",
+    "expected_se_numbers": [
+      432
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      432,
+      192,
+      487,
+      43,
+      280
+    ]
+  },
+  {
+    "question": "Why does my Codable enum encode an unlabeled associated value under the key `_0`?",
+    "type": "identify",
+    "expected_se_numbers": [
+      295
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      295,
+      320,
+      166,
+      425,
+      390
+    ]
+  },
+  {
+    "question": "How should a class that inherits from a Codable class encode and decode its own properties?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      166
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      310,
+      26,
+      166,
+      295,
+      407
+    ]
+  },
+  {
+    "question": "What is `enum E { case a(Int = 1) }`? Can enum associated values have default values?",
+    "type": "identify",
+    "expected_se_numbers": [
+      155
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      155,
+      166,
+      295,
+      531,
+      347
+    ]
+  },
+  {
+    "question": "Can enums whose payloads are all BitwiseCopyable primitives be implicitly BitwiseCopyable?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      426
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      426,
+      465,
+      437,
+      446,
+      447
+    ]
+  },
+  {
+    "question": "Is it possible to ship custom fonts or other asset files inside a Swift package?",
+    "type": "identify",
+    "expected_se_numbers": [
+      271
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      305,
+      209,
+      278,
+      162,
+      500
+    ]
+  },
+  {
+    "question": "Is there a way to override the restriction on `unsafeFlags` so a dependency can use them?",
+    "type": "identify",
+    "expected_se_numbers": [
+      238
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      480,
+      458,
+      76,
+      238,
+      138
+    ]
+  },
+  {
+    "question": "How do I point a package dependency at a mirror of its repository from the consuming project?",
+    "type": "identify",
+    "expected_se_numbers": [
+      219
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      219,
+      292,
+      549,
+      272,
+      535
+    ]
+  },
+  {
+    "question": "Why doesn't my async helper function stay on the caller's actor, and what is the supported replacement for `@_unsafeInheritExecutor`?",
+    "type": "identify",
+    "expected_se_numbers": [
+      420
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      461,
+      338,
+      340,
+      420,
+      327
+    ]
+  },
+  {
+    "question": "Is there a replacement for `@MainActor(unsafe)`? I need to call main-actor code from a synchronous nonisolated context I know is on the main thread.",
+    "type": "identify",
+    "expected_se_numbers": [
+      392
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.3333333333333333,
+    "retrieved_se_numbers": [
+      423,
+      340,
+      392,
+      411,
+      316
+    ]
+  },
+  {
+    "question": "Why does the deinit of my @MainActor class not run on the main actor, and can I make it?",
+    "type": "identify",
+    "expected_se_numbers": [
+      371
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      371,
+      344,
+      470,
+      466,
+      327
+    ]
+  },
+  {
+    "question": "After SE-0434, is a @MainActor-isolated closure considered Sendable?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      434
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      434,
+      526,
+      431,
+      414,
+      461
+    ]
+  },
+  {
+    "question": "What is the Swift 6.2 default actor isolation setting that makes everything in my module @MainActor, and how do I opt a declaration out?",
+    "type": "identify",
+    "expected_se_numbers": [
+      466
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      466,
+      470,
+      478,
+      371,
+      449
+    ]
+  },
+  {
+    "question": "How can a @MainActor class conform to Equatable when `==` ends up main-actor-isolated?",
+    "type": "identify",
+    "expected_se_numbers": [
+      470
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      470,
+      466,
+      434,
+      401,
+      316
+    ]
+  },
+  {
+    "question": "Why does calling a @MainActor function in main.swift give an error? What isolation does top-level code have?",
+    "type": "identify",
+    "expected_se_numbers": [
+      343
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      470,
+      472,
+      478,
+      411,
+      423
+    ]
+  },
+  {
+    "question": "What does \"Converting function value of type '@MainActor () -> ()' to '() -> Void' loses global actor 'MainActor'\" mean?",
+    "type": "identify",
+    "expected_se_numbers": [
+      316
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      461,
+      316,
+      470,
+      434,
+      420
+    ]
+  },
+  {
+    "question": "Why can't I subscript a String with an Int, and was an easier offset-based alternative ever proposed?",
+    "type": "identify",
+    "expected_se_numbers": [
+      265
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      241,
+      188,
+      284,
+      172,
+      464
+    ]
+  },
+  {
+    "question": "Why is InlineArray only available in macOS 26.0 or newer?",
+    "type": "identify",
+    "expected_se_numbers": [
+      453,
+      452
+    ],
+    "recall": 0.5,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      453,
+      483,
+      516,
+      465,
+      543
+    ]
+  }
+]

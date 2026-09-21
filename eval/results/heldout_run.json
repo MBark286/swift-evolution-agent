@@ -1,0 +1,567 @@
+[
+  {
+    "question": "How does SE-0335 (existential any) relate to SE-0309 (unlock existentials for all protocols)?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      335,
+      309
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      309,
+      335,
+      353,
+      352,
+      362
+    ]
+  },
+  {
+    "question": "How does SE-0337 (incremental migration to concurrency checking) relate to SE-0296 (async/await)?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      337,
+      296
+    ],
+    "recall": 0.5,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      337,
+      423,
+      362,
+      434,
+      486
+    ]
+  },
+  {
+    "question": "How does SE-0392 (custom actor executors) build on SE-0306 (actors)?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      392,
+      306
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      392,
+      424,
+      472,
+      417,
+      306
+    ]
+  },
+  {
+    "question": "How does deprecating String index encoded offsets relate to the original String index proposal?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      241,
+      180
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      241,
+      445,
+      180,
+      265,
+      248
+    ]
+  },
+  {
+    "question": "How does rewriting the Set APIs relate to applying the API guidelines to the standard library?",
+    "type": "comparison",
+    "expected_se_numbers": [
+      59,
+      6
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      59,
+      6,
+      23,
+      5,
+      86
+    ]
+  },
+  {
+    "question": "Which proposal added a 16-bit IEEE 754 binary floating point type, bridged to the C half type?",
+    "type": "identify",
+    "expected_se_numbers": [
+      277
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      277,
+      67,
+      113,
+      104,
+      425
+    ]
+  },
+  {
+    "question": "Which proposal allows beginning concurrent work immediately on the current thread instead of scheduling it?",
+    "type": "identify",
+    "expected_se_numbers": [
+      472
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      472,
+      300,
+      304,
+      81,
+      392
+    ]
+  },
+  {
+    "question": "Which proposal allows indexing a type directly, as TypeName[index], instead of an instance?",
+    "type": "identify",
+    "expected_se_numbers": [
+      254
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      447,
+      240,
+      281,
+      254,
+      65
+    ]
+  },
+  {
+    "question": "Which proposal deleted the loop syntax inherited from C that used a condition and an increment expression?",
+    "type": "identify",
+    "expected_se_numbers": [
+      7
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      7,
+      99,
+      105,
+      62,
+      287
+    ]
+  },
+  {
+    "question": "Which proposal exposed Unicode database information such as isLetter and isNumber on Swift's grapheme type?",
+    "type": "identify",
+    "expected_se_numbers": [
+      221
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      221,
+      363,
+      350,
+      243,
+      163
+    ]
+  },
+  {
+    "question": "Which proposal introduced key path member lookup?",
+    "type": "identify",
+    "expected_se_numbers": [
+      252
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      252,
+      479,
+      438,
+      249,
+      195
+    ]
+  },
+  {
+    "question": "Which proposal introduced nonexhaustive enums for non-resilient libraries?",
+    "type": "identify",
+    "expected_se_numbers": [
+      487
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      487,
+      192,
+      427,
+      465,
+      432
+    ]
+  },
+  {
+    "question": "Which proposal lets you spell out only part of a type annotation and leave the rest to inference?",
+    "type": "identify",
+    "expected_se_numbers": [
+      315
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      244,
+      315,
+      108,
+      347,
+      160
+    ]
+  },
+  {
+    "question": "Which proposal lets you write names containing spaces or punctuation by wrapping them in backticks?",
+    "type": "identify",
+    "expected_se_numbers": [
+      451
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      451,
+      275,
+      491,
+      200,
+      406
+    ]
+  },
+  {
+    "question": "Which proposal permits omitting self inside a closure once a weakly captured reference has been unwrapped?",
+    "type": "identify",
+    "expected_se_numbers": [
+      365
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      365,
+      79,
+      269,
+      327,
+      304
+    ]
+  },
+  {
+    "question": "What did SE-0001 change about argument labels?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      1
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      6,
+      1,
+      71,
+      46,
+      111
+    ]
+  },
+  {
+    "question": "What do the package manager's warning control settings control?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      480
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      480,
+      152,
+      238,
+      208,
+      145
+    ]
+  },
+  {
+    "question": "What does SE-0296 introduce to Swift?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      296
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.5,
+    "retrieved_se_numbers": [
+      167,
+      296,
+      268,
+      338,
+      310
+    ]
+  },
+  {
+    "question": "What does SE-0306 add to the language?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      306
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      211,
+      487,
+      362,
+      351,
+      304
+    ]
+  },
+  {
+    "question": "What does SE-0380 add to Swift?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      380
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      511,
+      247,
+      529,
+      380,
+      370
+    ]
+  },
+  {
+    "question": "What does SE-0393 introduce?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      393
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 0.25,
+    "retrieved_se_numbers": [
+      398,
+      408,
+      399,
+      393,
+      325
+    ]
+  },
+  {
+    "question": "What does dynamic actor isolation enforcement address?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      423
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      423,
+      461,
+      420,
+      313,
+      306
+    ]
+  },
+  {
+    "question": "What does the precise control over compiler warnings allow?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      443
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      443,
+      522,
+      458,
+      478,
+      480
+    ]
+  },
+  {
+    "question": "What does the proposal on pointer arguments to C functions relax?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      324
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      324,
+      322,
+      495,
+      73,
+      334
+    ]
+  },
+  {
+    "question": "What problem is solved by letting a generic type adopt a protocol only for some type arguments?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      143
+    ],
+    "recall": 0.0,
+    "reciprocal_rank": 0.0,
+    "retrieved_se_numbers": [
+      244,
+      427,
+      527,
+      452,
+      358
+    ]
+  },
+  {
+    "question": "Which IEEE 754 format does Swift's half precision floating point type bind to?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      277
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      277,
+      67,
+      167,
+      368,
+      113
+    ]
+  },
+  {
+    "question": "Why was one flatMap overload deprecated in favour of a new name?",
+    "type": "lookup",
+    "expected_se_numbers": [
+      187
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      187,
+      441,
+      502,
+      532,
+      443
+    ]
+  },
+  {
+    "question": "In which Swift version was structured concurrency implemented?",
+    "type": "version",
+    "expected_se_numbers": [
+      304
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      304,
+      446,
+      317,
+      306,
+      462
+    ]
+  },
+  {
+    "question": "What Swift version added Result to the standard library?",
+    "type": "version",
+    "expected_se_numbers": [
+      235
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      235,
+      171,
+      456,
+      264,
+      488
+    ]
+  },
+  {
+    "question": "What Swift version added removeAll(where:)?",
+    "type": "version",
+    "expected_se_numbers": [
+      197
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      197,
+      527,
+      204,
+      270,
+      165
+    ]
+  },
+  {
+    "question": "What Swift version introduced if/switch expressions?",
+    "type": "version",
+    "expected_se_numbers": [
+      380
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      380,
+      458,
+      172,
+      308,
+      105
+    ]
+  },
+  {
+    "question": "Which Swift version added multiple trailing closures?",
+    "type": "version",
+    "expected_se_numbers": [
+      279
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      279,
+      286,
+      508,
+      228,
+      393
+    ]
+  },
+  {
+    "question": "Which Swift version implemented typed throws?",
+    "type": "version",
+    "expected_se_numbers": [
+      413
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      413,
+      516,
+      487,
+      421,
+      528
+    ]
+  },
+  {
+    "question": "Which Swift version introduced access-level modifiers on imports?",
+    "type": "version",
+    "expected_se_numbers": [
+      409
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      409,
+      386,
+      522,
+      117,
+      497
+    ]
+  },
+  {
+    "question": "Which Swift version introduced key path member lookup?",
+    "type": "version",
+    "expected_se_numbers": [
+      252
+    ],
+    "recall": 1.0,
+    "reciprocal_rank": 1.0,
+    "retrieved_se_numbers": [
+      252,
+      479,
+      438,
+      195,
+      249
+    ]
+  }
+]

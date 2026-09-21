@@ -61,6 +61,9 @@ on it has to be reported with:
 read while deciding a retrieval change. The day that happens it stops measuring anything and has to
 be reported as burnt.
 
+It has been measured once, and the run is in [results/retrieval.md](results/retrieval.md): recall@5
+0.873 [0.787, 0.950] against 0.929 [0.843, 1.000] on the held-out golden questions.
+
 ## Labels
 
 `labels/judge_labeling_set.jsonl` holds 71 real answers with the question, the excerpts the system
