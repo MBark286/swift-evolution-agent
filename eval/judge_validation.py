@@ -15,7 +15,11 @@ That is not hypothetical - it is exactly what ABSTAINED_CORRECTLY did (TPR
 --source recorded (the default) scores the verdicts stored with the labelled
 answers, so the reported table reproduces without a model. --source rerun
 calls the judge again, which is what any change to the judge has to be
-measured with.
+measured with, and --model points it at a different one.
+
+A judge is worth adopting when both grounded and correct clear TPR and TNR
+of 0.80 against this reference. Until one does, a generation score carries
+the judge's own error rate and is reported with it.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from agent.backends.base import LLMBackend
 from eval.judge import check_abstention, judge
 from retrieval.dense import ChunkRecord
 
@@ -142,20 +147,25 @@ def mechanical_verdicts(answers: list[LabelledAnswer]) -> dict[int, dict[str, bo
     }
 
 
-def rerun_verdicts(answers: list[LabelledAnswer]) -> dict[int, dict[str, bool]]:
-    from agent.backends import MLXBackend
-
-    backend = MLXBackend()
+def rerun_verdicts(
+    answers: list[LabelledAnswer], backend: LLMBackend, progress: bool = True
+) -> dict[int, dict[str, bool]]:
+    """Judging is the one place a bigger model is affordable: it reads the same
+    excerpts the answering model was given and writes two words, and it never
+    runs in the serving path. The backend is a parameter, not a model name, so
+    that a candidate judge can be scored against the reference before anything
+    depends on it - and so that this loop is testable without one."""
     verdicts = {}
     for i, answer in enumerate(answers, start=1):
-        print(f"[{i}/{len(answers)}] answer {answer.answer_id}", file=sys.stderr)
+        if progress:
+            print(f"[{i}/{len(answers)}] answer {answer.answer_id}", file=sys.stderr)
         verdict = judge(
             backend,
             answer.question,
             answer.answer,
             answer.chunks,
             answer.expected_answer_sketch,
-            answer.is_answerable,
+            answer.expected_se_numbers,
         )
         verdicts[answer.answer_id] = {
             "grounded": verdict.grounded,
@@ -168,6 +178,7 @@ def rerun_verdicts(answers: list[LabelledAnswer]) -> dict[int, dict[str, bool]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", choices=["recorded", "rerun"], default="recorded")
+    parser.add_argument("--model", default=None, help="model to judge with, when --source rerun")
     parser.add_argument("--labels", type=Path, default=None)
     parser.add_argument("--reference", type=Path, default=None)
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
@@ -177,13 +188,23 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(answers)} labelled answers, {len(reference)} reference judgments")
 
     if args.source == "rerun":
-        verdicts = rerun_verdicts(answers)
+        from agent.backends import MLXBackend
+
+        verdicts = rerun_verdicts(answers, MLXBackend(args.model))
     else:
         verdicts = {a.answer_id: dict(a.recorded_verdict) for a in answers}
 
-    print(f"\n=== the model judge ({args.source} verdicts), against the reference ===")
+    label = args.model if args.source == "rerun" and args.model else args.source
+    print(f"\n=== the model judge ({label}), against the reference ===")
+    print(f"{'criterion':<22} {'rates':<44} meets the 0.80 bar")
     for criterion in CRITERIA:
-        print(f"  {criterion:<22} {rates(verdicts, reference, criterion)}")
+        result = rates(verdicts, reference, criterion)
+        clears = (
+            result.tpr is not None
+            and result.tnr is not None
+            and min(result.tpr, result.tnr) >= 0.80
+        )
+        print(f"  {criterion:<22} {str(result):<44} {'yes' if clears else 'no'}")
 
     mechanical = mechanical_verdicts(answers)
     print("\n=== the same criterion decided mechanically ===")

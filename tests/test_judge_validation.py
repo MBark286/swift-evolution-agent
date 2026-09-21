@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from agent.backends.fake import FakeBackend
 from eval.judge_validation import (
     CRITERIA,
     load_labelled_answers,
     load_reference,
     mechanical_verdicts,
     rates,
+    rerun_verdicts,
 )
 
 
@@ -81,3 +83,29 @@ def test_the_mechanical_abstention_rule_matches_the_reference_exactly() -> None:
 
     assert result.tpr == 1.0
     assert result.tnr == 1.0
+
+
+def test_rerun_passes_the_golden_proposals_to_the_judge_not_a_bare_flag() -> None:
+    """judge() decides abstention from what the excerpts contain, so it takes
+    the expected SE numbers. Handing it is_answerable instead raises, and it
+    did: this loop and that signature arrived on separate branches, and nothing
+    exercised the two of them together until a real judging run."""
+    answers = load_labelled_answers()[:2]
+
+    verdicts = rerun_verdicts(
+        answers, FakeBackend(["GROUNDED: true\nCORRECT: true"]), progress=False
+    )
+
+    assert set(verdicts) == {a.answer_id for a in answers}
+    assert all(set(v) == {"grounded", "correct", "abstained_correctly"} for v in verdicts.values())
+
+
+def test_rerun_verdicts_reads_the_judge_not_the_recorded_values() -> None:
+    answer = load_labelled_answers()[0]
+
+    verdicts = rerun_verdicts(
+        [answer], FakeBackend(["GROUNDED: false\nCORRECT: false"]), progress=False
+    )
+
+    assert verdicts[answer.answer_id]["grounded"] is False
+    assert verdicts[answer.answer_id]["correct"] is False
