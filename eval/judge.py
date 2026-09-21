@@ -59,8 +59,24 @@ _ABSTENTION_RE = re.compile(r"\bi\s+do\s?n'?t\s+know\b", re.IGNORECASE)
 class JudgeVerdict:
     grounded: bool
     correct: bool
-    cited: bool
+    cited: bool | None
     abstained_correctly: bool
+
+    def score(self) -> tuple[int, int]:
+        """(criteria passed, criteria that applied).
+
+        Summing four booleans punishes an answer for doing the right thing.
+        Measured on the real corpus: of 9 unanswerable questions, 8 abstained
+        correctly, and every one of them was scored against a criterion it
+        cannot satisfy, since an abstention has no source to cite. `cited` is
+        None there and the denominator shrinks with it, so those answers are
+        scored out of 3 rather than out of 4."""
+        applicable = [
+            v
+            for v in (self.grounded, self.correct, self.cited, self.abstained_correctly)
+            if v is not None
+        ]
+        return sum(applicable), len(applicable)
 
 
 def build_judge_messages(
@@ -107,13 +123,13 @@ def check_abstention(answer: str, is_answerable: bool) -> bool:
     """abstained_correctly, decided mechanically rather than asked of the model.
 
     Measured against 71 answers whose contested labels were arbitrated by
-    hand, the model judge scored TPR 0.98 / **TNR 0.00** on this criterion:
-    it never once recognised a wrong abstention. It passed an answer that invented "[SE-0341]" for a
-    question the corpus cannot answer - the precise failure abstention
-    exists to catch - and it passed answers that refused questions the
-    excerpts did answer. A criterion that is always true carries no
-    information and, worse, reports the abstention behaviour as healthy
-    while it is failing.
+    hand, the model judge scored TPR 0.98 / TNR 0.00 on this criterion: it
+    never once recognised a wrong abstention. It passed an answer that
+    invented "[SE-0341]" for a question the corpus cannot answer - the
+    precise failure abstention exists to catch - and it passed answers that
+    refused questions the excerpts did answer. A criterion that is always
+    true carries no information and, worse, reports the abstention
+    behaviour as healthy while it is failing.
 
     There is nothing to judge here: the answering model is instructed to
     say "I don't know", so whether it abstained is observable, and whether
@@ -129,11 +145,20 @@ def check_abstention(answer: str, is_answerable: bool) -> bool:
     return abstained != is_answerable
 
 
-def check_citations(answer: str, chunks: list[ChunkRecord]) -> bool:
+def check_citations(
+    answer: str, chunks: list[ChunkRecord], is_answerable: bool = True
+) -> bool | None:
     """True only if the answer cites at least one source in the required
     [SE-NNNN, "Section"] format, and every SE number it cites was actually
     among the retrieved chunks. A well-formed citation to content the system
-    never saw is a hallucination wearing the right shape, not a citation."""
+    never saw is a hallucination wearing the right shape, not a citation.
+
+    None - not applicable - when the answer rightly abstains on a question
+    the corpus cannot answer: there is no source to cite for the absence of
+    one, and scoring that as a failure punished 8 of 9 correct abstentions
+    on the real corpus."""
+    if not is_answerable and _ABSTENTION_RE.search(answer):
+        return None
     cited = {int(n) for n in _CITATION_RE.findall(answer)}
     if not cited:
         return False
@@ -154,6 +179,6 @@ def judge(
     verdict = parse_verdict(response.content)
     return replace(
         verdict,
-        cited=check_citations(answer, chunks),
+        cited=check_citations(answer, chunks, is_answerable),
         abstained_correctly=check_abstention(answer, is_answerable),
     )
