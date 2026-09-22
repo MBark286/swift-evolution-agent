@@ -18,10 +18,16 @@ class MLXBackend:
     MODEL_NAME = "mlx-community/Llama-3.2-3B-Instruct-4bit"
 
     def __init__(self, model_name: str | None = None, max_tokens: int = 512) -> None:
-        from mlx_lm import load
-
         self._max_tokens = max_tokens
         try:
+            # The import is inside the try because it is the most likely failure
+            # of the two: mlx has no Linux or x86 build, so on any host that is
+            # not Apple Silicon this raises ModuleNotFoundError. Outside the try
+            # that reached the caller as an ImportError, which is precisely the
+            # provider-specific exception BackendError exists to prevent, and
+            # which no caller written against the protocol would catch.
+            from mlx_lm import load
+
             # load()'s return type is a 2- or 3-tuple depending on return_config
             # (default False, so always 2 here); index rather than unpack so
             # mypy doesn't try to match both arms of that union.
@@ -31,10 +37,10 @@ class MLXBackend:
             raise BackendError(f"failed to load MLX model: {e}") from e
 
     def generate(self, messages: list[Message]) -> LLMResponse:
-        from mlx_lm import generate as mlx_generate
-
         chat = [{"role": m.role, "content": m.content} for m in messages]
         try:
+            from mlx_lm import generate as mlx_generate
+
             # apply_chat_template is dynamically proxied to the wrapped HF
             # tokenizer with no type stub of its own.
             prompt = self._tokenizer.apply_chat_template(  # type: ignore[no-untyped-call]
