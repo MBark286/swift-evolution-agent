@@ -1,12 +1,17 @@
-"""Llama-3.2-3B-Instruct-4bit via MLX-LM: the local development backend.
+"""Llama-3.2-3B-Instruct-4bit via MLX-LM: the backend this project runs on.
 
 Requires Apple Silicon (MLX has no Linux/x86 build) and Metal GPU access -
 unavailable in some sandboxed/headless environments, where even importing
-mlx fails. Downloads the model from Hugging Face on first use (~2GB,
-cached under ~/.cache/huggingface afterward), then runs entirely offline.
-Never used by the deployed demo, which runs on a Docker/Linux host where
-MLX cannot even be installed; that path needs its own LLMBackend
-implementation, not yet built.
+mlx fails, which is why every failure here surfaces as BackendError.
+Downloads the model from Hugging Face on first use (~2GB, cached under
+~/.cache/huggingface afterward), then runs entirely offline.
+
+This is the only backend that answers, and that is deliberate: the app runs
+locally and the demo is a recording of it, so the model being measured and
+the model being shown are the same one. An earlier plan put the demo on a
+Linux host, which would have needed a second backend and a second, smaller
+model, and would have meant every published figure came from a model nobody
+could see running.
 """
 
 from __future__ import annotations
