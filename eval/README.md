@@ -102,6 +102,13 @@ the 30 labels came back flipped - three of them Swift-version questions whose an
 header and nowhere in the proposal body. The header is not decoration around the excerpt; for a
 version question it is the excerpt.
 
+## Memory
+
+`results/memory.md` is what the system weighs, measured inside the built image on Linux under a
+512 MB limit, part by part, next to what each part is worth in recall. It is the measurement behind
+any decision about where the demo can run. `python -m eval.memory_budget chunks.jsonl full` prints
+the breakdown locally; the workflow `memory budget` runs every configuration under the limit.
+
 ## Commands
 
 Each takes the chunk index built by the ingest step, and the proposal sources where noted.

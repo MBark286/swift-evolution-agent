@@ -1,0 +1,39 @@
+name: memory budget
+
+# The deployed demo has a hard memory limit, so the memory the system needs
+# is a result, measured on the platform it will run on, not a guess from a
+# developer laptop. Each mode runs under the same 512 MB cgroup limit the
+# smallest hosting plan imposes; an exit code of 137 means the kernel killed it.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t swift-evolution-agent .
+      - name: Download the embedding models once
+        run: |
+          mkdir -p "$PWD/fastembed_cache"
+          docker run --rm -v "$PWD/fastembed_cache:/models" -e FASTEMBED_CACHE_PATH=/models \
+            swift-evolution-agent python -c "from retrieval.embeddings import FastEmbedEmbedder; from retrieval.rerank import CrossEncoderReranker; FastEmbedEmbedder(); CrossEncoderReranker()"
+      - name: Measure every mode under a 512 MB limit
+        run: |
+          for mode in lean bm25 hybrid full; do
+            echo "::group::$mode under 512 MB"
+            set +e
+            docker run --rm --memory=512m --memory-swap=512m \
+              -v "$PWD/fastembed_cache:/models" -e FASTEMBED_CACHE_PATH=/models \
+              swift-evolution-agent python -m eval.memory_budget /app/chunks.jsonl "$mode"
+            code=$?
+            set -e
+            if [ "$code" = "137" ]; then echo "$mode: KILLED by the 512 MB limit (exit 137)"; else echo "$mode: exit $code"; fi
+            echo "::endgroup::"
+          done
+      - name: Measure the full mode with no limit, for the true peak
+        run: |
+          docker run --rm -v "$PWD/fastembed_cache:/models" -e FASTEMBED_CACHE_PATH=/models \
+            swift-evolution-agent python -m eval.memory_budget /app/chunks.jsonl full
