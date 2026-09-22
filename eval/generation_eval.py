@@ -65,14 +65,27 @@ def score_answers(
     golden: list[GoldenQuestion],
     k: int = 5,
     progress: bool = True,
+    judge_backend: LLMBackend | None = None,
 ) -> list[ScoredAnswer]:
+    """`backend` answers and `judge_backend` grades, defaulting to the same one.
+
+    They have to be separable. With one backend doing both, swapping the
+    answering model silently swaps the judge, and the difference between two
+    runs is then two changes at once and means neither. The judge is the
+    measuring instrument: it is pinned while the thing being measured moves.
+
+    Their agreement with hand-checked labels differs enough to matter, so
+    which one graded a run belongs in the run's provenance: on the same 71
+    answers, Llama-3.2-3B scores 0.69/0.79 on `correct` and Qwen2.5-7B
+    0.88/0.95 (eval/results/judge.md)."""
+    judging = judge_backend if judge_backend is not None else backend
     scored = []
     for i, question in enumerate(golden, start=1):
         if progress:
             print(f"[{i}/{len(golden)}] {question.question[:70]}", file=sys.stderr)
         result = answer_question(question.question, retriever, backend, k=k)
         verdict = judge(
-            backend,
+            judging,
             question.question,
             result.answer,
             result.chunks,
@@ -140,6 +153,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=["dense", "hybrid"], default="hybrid")
     parser.add_argument("--split", default="dev", help="dev, heldout, forum, or all")
     parser.add_argument("--save", type=Path, help="write the scored answers here")
+    parser.add_argument("--model", default=None, help="model that answers")
+    parser.add_argument(
+        "--judge-model",
+        default=None,
+        help="model that grades; defaults to the answering model, and should be pinned "
+        "across any comparison of answering models",
+    )
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
 
     from agent.backends import MLXBackend
@@ -149,7 +169,14 @@ def main(argv: list[str] | None = None) -> int:
     retriever = build_retriever(args.mode, records)
     print(f"corpus: {len(records)} chunks, questions: {len(golden)}", file=sys.stderr)
 
-    scored = score_answers(retriever, MLXBackend(), golden, k=args.k)
+    backend = MLXBackend(args.model)
+    judge_backend = MLXBackend(args.judge_model) if args.judge_model else backend
+    scored = score_answers(retriever, backend, golden, k=args.k, judge_backend=judge_backend)
+    print(
+        f"answering: {args.model or MLXBackend.MODEL_NAME}\n"
+        f"judging:   {args.judge_model or args.model or MLXBackend.MODEL_NAME}",
+        file=sys.stderr,
+    )
     report(scored)
     if args.save:
         args.save.write_text(
