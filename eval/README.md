@@ -118,7 +118,12 @@ with:
 python -m eval.judge_validation
 ```
 
-Its result, and the reason `abstained_correctly` is no longer asked of the model:
+`--model` points it at a different model, and `results/judge.md` has the head-to-head: a 7B judge
+clears the 0.80 bar on `correct` (0.88 / 0.95) and does not help on `grounded` (0.75 / 0.81), so
+neither judge is adopted yet and the limit is known to be groundedness specifically.
+
+Its result on the model that ships, and the reason `abstained_correctly` is no longer asked of the
+model:
 
 | Criterion | TPR | TNR |
 |---|---|---|

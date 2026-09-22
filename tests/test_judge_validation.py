@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from agent.backends.fake import FakeBackend
 from eval.judge_validation import (
     CRITERIA,
     load_labelled_answers,
     load_reference,
     mechanical_verdicts,
     rates,
+    rerun_verdicts,
+    stale_abstention_labels,
 )
 
 
@@ -81,3 +84,44 @@ def test_the_mechanical_abstention_rule_matches_the_reference_exactly() -> None:
 
     assert result.tpr == 1.0
     assert result.tnr == 1.0
+
+
+def test_rerun_passes_the_golden_proposals_to_the_judge_not_a_bare_flag() -> None:
+    """judge() decides abstention from what the excerpts contain, so it takes
+    the expected SE numbers. Handing it is_answerable instead raises, and it
+    did: this loop and that signature arrived on separate branches, and nothing
+    exercised the two of them together until a real judging run."""
+    answers = load_labelled_answers()[:2]
+
+    verdicts = rerun_verdicts(
+        answers, FakeBackend(["GROUNDED: true\nCORRECT: true"]), progress=False
+    )
+
+    assert set(verdicts) == {a.answer_id for a in answers}
+    assert all(set(v) == {"grounded", "correct", "abstained_correctly"} for v in verdicts.values())
+
+
+def test_rerun_verdicts_reads_the_judge_not_the_recorded_values() -> None:
+    answer = load_labelled_answers()[0]
+
+    verdicts = rerun_verdicts(
+        [answer], FakeBackend(["GROUNDED: false\nCORRECT: false"]), progress=False
+    )
+
+    assert verdicts[answer.answer_id]["grounded"] is False
+    assert verdicts[answer.answer_id]["correct"] is False
+
+
+def test_stale_abstention_labels_names_the_answers_the_rule_change_moved() -> None:
+    """abstained_correctly used to ask whether the corpus can answer, and now
+    asks whether the excerpts could. The two differ exactly where retrieval
+    missed, and the committed labels predate the change."""
+    stale = stale_abstention_labels(load_labelled_answers())
+
+    assert stale, "the labelled set contains retrieval misses, so some labels must be stale"
+    answers = {a.answer_id: a for a in load_labelled_answers()}
+    for answer_id in stale:
+        answer = answers[answer_id]
+        retrieved = {c.se_number for c in answer.chunks}
+        assert answer.is_answerable
+        assert not (set(answer.expected_se_numbers) & retrieved)
