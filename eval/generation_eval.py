@@ -171,12 +171,12 @@ def main(argv: list[str] | None = None) -> int:
 
     backend = MLXBackend(args.model)
     judge_backend = MLXBackend(args.judge_model) if args.judge_model else backend
-    scored = score_answers(retriever, backend, golden, k=args.k, judge_backend=judge_backend)
     print(
         f"answering: {args.model or MLXBackend.MODEL_NAME}\n"
         f"judging:   {args.judge_model or args.model or MLXBackend.MODEL_NAME}",
         file=sys.stderr,
     )
+    scored = score_answers(retriever, backend, golden, k=args.k, judge_backend=judge_backend)
     report(scored)
     if args.save:
         args.save.write_text(
