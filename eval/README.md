@@ -32,6 +32,11 @@ recall@k and MRR, and are what the abstention criterion is measured on.
   the answer is spread over three, and one question labelled unanswerable that the corpus does
   answer.
 
+Since then the set has been through two more rounds, described in `results/retrieval.md`: the 41
+mappings retrieval already satisfies were attacked on the assumption that they are wrong, and all 41
+held; and the 4 it misses completely were read by a person, who confirmed 3 and was unsure of the
+fourth, which has been narrowed to the half of its question the corpus answers.
+
 ### Why the forum set exists
 
 The golden set was written by someone reading the proposals, and it shows.

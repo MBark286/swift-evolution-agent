@@ -68,7 +68,22 @@ python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --split dev \
   detected here.
 - 46 of the 50 mappings were established by reading the proposals rather than by the thread naming
   one. A mapping that is wrong makes the system look worse than it is, and one that is too generous
-  makes it look better.
+  makes it look better. Both directions have now been checked, and the number above survived:
+
+  - The 41 rows retrieval satisfies are the ones where an error would inflate the score, and only
+    inflate it if the mapping and the retriever were wrong in the same way. Each was attacked on the
+    assumption that it is wrong, with the corpus searched for a better proposal before the row was
+    allowed to stand. All 41 stood.
+  - The 4 rows retrieval misses completely are the ones where an error would depress the score.
+    A person read them against the proposals: SE-0302 for what `Sendable` means, SE-0271 for
+    shipping resources in a package and SE-0343 for the isolation of top-level code are confirmed.
+    The fourth, SE-0265 for subscripting a `String` by `Int`, is a question the corpus only half
+    answers - it proposed the offset-based alternative and was returned for revision, but nothing in
+    the corpus says why `String` has no integer subscript. Its sketch now says so, and the row
+    stays a miss.
+
+  So none of the 9 rows retrieval did not fully satisfy was found to be mislabelled, and recall@5
+  stays 0.873 rather than moving up.
 - The forum set is a test set. It has been measured once. Reading its per-question results while
   deciding a retrieval change would turn it into another dev set, and the number above would stop
   meaning anything.
