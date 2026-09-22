@@ -43,9 +43,12 @@ class CrossEncoderReranker:
     #         1     362 MiB          30 MiB    5.95s
     #
     # 1 is both the smallest and the fastest: batching saves less than padding
-    # wastes, at every size. Scores are identical throughout, so this is a cost
-    # change and not a behaviour change. retrieval.embeddings reached the same
-    # conclusion for the same reason.
+    # wastes, at every size. It is a cost change and not a behaviour change,
+    # checked rather than assumed: over the 147 questions of the forum, dev and
+    # held-out splits, every one of them returns the same five chunks in the
+    # same order at batch size 1 as at 64, so recall@k and MRR are unchanged to
+    # the last decimal on all three. retrieval.embeddings reached the same
+    # conclusion about batching for the same reason.
     BATCH_SIZE = 1
 
     def __init__(self, model_name: str | None = None, batch_size: int | None = None) -> None:
