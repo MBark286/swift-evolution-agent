@@ -12,7 +12,17 @@ A claim with no command behind it does not belong in the README.
 | `golden_forum.jsonl` | 58 | `forum` | Real questions asked by Swift users, mapped onto the proposals that answer them. |
 
 Both files use the same schema: `question`, `expected_se_numbers`, `type`, `expected_answer_sketch`,
-`split`.
+`split`, and an optional `supporting_se_numbers`.
+
+`expected_se_numbers` are the proposals an answer cannot do without, and are what recall@k and MRR
+are measured on. `supporting_se_numbers` are the ones that complete an answer without being it, and
+are reported separately. "Why are `Regex.firstMatch(in:)` and friends marked `throws`?" is answered
+by SE-0350, which declares them throwing; SE-0351 and SE-0357 say where the errors come from.
+Requiring all three scored a system that had found the answer at 2 out of 3, and requiring none of
+them cannot tell a complete answer from a partial one.
+
+A comparison question is not this shape. "What is the difference between `any` and `some`" needs
+both of its proposals, so both stay required.
 An empty `expected_se_numbers` marks a question the corpus cannot answer; those are excluded from
 recall@k and MRR, and are what the abstention criterion is measured on.
 

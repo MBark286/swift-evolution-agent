@@ -15,7 +15,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -38,11 +38,25 @@ class Retriever(Protocol):
 
 @dataclass(frozen=True)
 class GoldenQuestion:
+    """`expected_se_numbers` are the proposals an answer cannot do without.
+    `supporting_se_numbers` are the ones that complete it.
+
+    The two were one field, and it measured the wrong thing. "Why are
+    Regex.firstMatch(in:) and friends marked throws?" is answered by SE-0350,
+    which declares them throwing; SE-0351 and SE-0357 say where the errors
+    come from. Requiring all three scored a system that found the answer at
+    2 out of 3. Requiring none of them cannot tell a complete answer from a
+    partial one. They are separate questions and get separate numbers.
+
+    A comparison question is not this shape: "what is the difference between
+    any and some" needs both of its proposals, and both stay required."""
+
     question: str
     expected_se_numbers: list[int]
     type: str
     expected_answer_sketch: str
     split: str = "dev"
+    supporting_se_numbers: list[int] = field(default_factory=list)
 
 
 def load_golden_set(path: Path, split: str | None = None) -> list[GoldenQuestion]:
@@ -63,6 +77,7 @@ def load_golden_set(path: Path, split: str | None = None) -> list[GoldenQuestion
                 type=data["type"],
                 expected_answer_sketch=data["expected_answer_sketch"],
                 split=data.get("split", "dev"),
+                supporting_se_numbers=data.get("supporting_se_numbers", []),
             )
             if split is None or question.split == split:
                 questions.append(question)
@@ -90,6 +105,7 @@ class QuestionResult:
     recall: float
     reciprocal_rank: float
     retrieved_se_numbers: list[int | None]
+    supporting_recall: float | None
 
 
 def evaluate_per_question(
@@ -112,12 +128,16 @@ def evaluate_per_question(
         retrieved = [hit.chunk.se_number for hit in hits]
 
         rank = next((i for i, se in enumerate(retrieved, start=1) if se in expected), None)
+        supporting = set(question.supporting_se_numbers)
         results.append(
             QuestionResult(
                 question=question,
                 recall=len(set(retrieved) & expected) / len(expected),
                 reciprocal_rank=1.0 / rank if rank is not None else 0.0,
                 retrieved_se_numbers=retrieved,
+                supporting_recall=(
+                    len(set(retrieved) & supporting) / len(supporting) if supporting else None
+                ),
             )
         )
     return results

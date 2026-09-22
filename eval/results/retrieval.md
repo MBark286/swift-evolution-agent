@@ -12,19 +12,36 @@ python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --split heldout
 
 | Question set | n | recall@5 | MRR |
 |---|---|---|---|
-| `golden_forum.jsonl`, real user questions | 50 | **0.873** [0.787, 0.950] | 0.734 [0.631, 0.831] |
+| `golden_forum.jsonl`, real user questions | 50 | **0.910** [0.820, 0.980] | 0.734 [0.631, 0.831] |
 | `golden.jsonl` held out | 35 | 0.929 [0.843, 1.000] | 0.836 [0.721, 0.936] |
 | `golden.jsonl` dev | 62 | 0.903 [0.823, 0.968] | 0.837 [0.751, 0.914] |
+
+recall@5 counts the proposals an answer cannot do without. Four forum questions also name
+proposals that complete the answer without being it, and those are counted apart:
+
+| | n rows | found |
+|---|---|---|
+| supporting proposals | 4 | 0.125 [0.000, 0.375] |
+
+One of eight. The system finds what answers a question far more often than it finds the material
+that finishes it, and until these were separated that weakness and the system's actual hit rate
+were averaged into one number that described neither.
 
 The forum number is the one to quote. The other two are an upper bound, for the reason set out in
 `eval/README.md`: those questions were written by someone reading the proposals, and they reuse
 their vocabulary (0.65 and 0.69 of a question's content words already appear in its own answer,
 against 0.54 for the forum questions).
 
-This run was predicted to come out below the held-out 0.929 before it was run, and it did, by
-0.056 on recall and by 0.102 on MRR. The two intervals overlap, so on these sample sizes the gap is
-visible but not established: what is established is that the held-out figure is not a safe estimate
-of performance on questions the system did not have a hand in writing.
+This run was predicted to come out below the held-out 0.929 before it was run, and it did, on both
+metrics. The two intervals overlap, so on these sample sizes the gap is visible but not
+established: what is established is that the held-out figure is not a safe estimate of performance
+on questions the system did not have a hand in writing.
+
+The first version of this table said 0.873, because `expected_se_numbers` was then doing two jobs
+at once and every supporting proposal a question mentioned was treated as required. Splitting the
+two moved the figure to 0.910 without the system changing at all. Held out and dev are unaffected,
+at 0.929 and 0.903 exactly as before, because no question in `golden.jsonl` names a supporting
+proposal.
 
 MRR falls further than recall@5. The system still finds the right proposal within five results
 about as often, but it ranks it first less often, which is what a question phrased in someone
@@ -34,8 +51,8 @@ else's words costs.
 
 | Type | n | recall@5, forum | n | recall@5, held out |
 |---|---|---|---|---|
-| identify | 26 | 0.853 [0.718, 0.962] | 10 | 1.000 [1.000, 1.000] |
-| lookup | 21 | 0.905 [0.786, 1.000] | 12 | 0.833 [0.583, 1.000] |
+| identify | 26 | 0.885 [0.769, 1.000] | 10 | 1.000 [1.000, 1.000] |
+| lookup | 21 | 0.952 [0.857, 1.000] | 12 | 0.833 [0.583, 1.000] |
 | comparison | 3 | 0.833 [0.500, 1.000] | 5 | 0.900 [0.700, 1.000] |
 | version | 0 | not present | 8 | 1.000 [1.000, 1.000] |
 
@@ -65,7 +82,8 @@ python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --split dev \
 ## What this run does not establish
 
 - 50 answerable questions give an interval about 0.16 wide. A change worth less than that cannot be
-  detected here.
+  detected here, and the supporting figure rests on 4 rows, which is a direction rather than a
+  measurement.
 - 46 of the 50 mappings were established by reading the proposals rather than by the thread naming
   one. A mapping that is wrong makes the system look worse than it is, and one that is too generous
   makes it look better. Both directions have now been checked, and the number above survived:
