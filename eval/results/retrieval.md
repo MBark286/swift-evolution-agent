@@ -100,8 +100,9 @@ python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --split dev \
     the corpus says why `String` has no integer subscript. Its sketch now says so, and the row
     stays a miss.
 
-  So none of the 9 rows retrieval did not fully satisfy was found to be mislabelled, and recall@5
-  stays 0.873 rather than moving up.
+  So none of the 9 rows retrieval did not fully satisfy was found to be mislabelled, and the review
+  moved recall@5 by nothing at all. It stood at 0.873 when that check was run, and reached 0.910
+  later and for an unrelated reason, when required and supporting proposals were separated.
 - The forum set is a test set. It has been measured once. Reading its per-question results while
   deciding a retrieval change would turn it into another dev set, and the number above would stop
   meaning anything.
