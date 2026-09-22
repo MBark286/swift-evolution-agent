@@ -123,3 +123,29 @@ def test_the_buckets_are_exhaustive() -> None:
     }
 
     assert buckets == set(BUCKETS)
+
+
+def test_the_judge_backend_can_be_pinned_while_the_answering_model_changes() -> None:
+    """With one backend doing both, swapping the answering model silently swaps
+    the judge, and a comparison of two runs measures two changes at once."""
+    question = _question("hit", [413])
+    retriever = ScriptedRetriever({"hit": [_record(413)]})
+    answering = FakeBackend(['Typed throws. [SE-0413, "Introduction"]'])
+    judging = FakeBackend(["GROUNDED: false\nCORRECT: false"])
+
+    scored = score_answers(retriever, answering, [question], progress=False, judge_backend=judging)
+
+    assert scored[0].answer.startswith("Typed throws.")
+    assert scored[0].verdict.grounded is False
+    assert scored[0].verdict.correct is False
+
+
+def test_one_backend_still_does_both_when_no_judge_is_given() -> None:
+    question = _question("hit", [413])
+    retriever = ScriptedRetriever({"hit": [_record(413)]})
+    backend = FakeBackend(["I don't know.", "GROUNDED: true\nCORRECT: true"])
+
+    scored = score_answers(retriever, backend, [question], progress=False)
+
+    assert scored[0].answer == "I don't know."
+    assert scored[0].verdict.grounded is True
