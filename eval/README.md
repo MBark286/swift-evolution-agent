@@ -77,7 +77,7 @@ read while deciding a retrieval change. The day that happens it stops measuring 
 be reported as burnt.
 
 It has been measured once, and the run is in [results/retrieval.md](results/retrieval.md): recall@5
-0.873 [0.787, 0.950] against 0.929 [0.843, 1.000] on the held-out golden questions.
+0.910 [0.820, 0.980] against 0.929 [0.843, 1.000] on the held-out golden questions.
 
 ## Labels
 
