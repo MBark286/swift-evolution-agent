@@ -107,7 +107,9 @@ def to_rows(results: list[QuestionResult]) -> list[dict[str, object]]:
             "question": r.question.question,
             "type": r.question.type,
             "expected_se_numbers": r.question.expected_se_numbers,
+            "supporting_se_numbers": r.question.supporting_se_numbers,
             "recall": r.recall,
+            "supporting_recall": r.supporting_recall,
             "reciprocal_rank": r.reciprocal_rank,
             "retrieved_se_numbers": r.retrieved_se_numbers,
         }
@@ -130,6 +132,12 @@ def report(rows: list[dict], title: str, resamples: int = RESAMPLES, seed: int =
     print(f"=== {title} ===")
     for metric, label in (("recall", "recall@k"), ("reciprocal_rank", "MRR")):
         print(f"  {label:<10} {bootstrap_ci([r[metric] for r in rows], resamples, seed)}")
+
+    supporting = [r["supporting_recall"] for r in rows if r.get("supporting_recall") is not None]
+    if supporting:
+        interval = bootstrap_ci(supporting, resamples, seed)
+        print(f"  {'supporting':<10} {interval}")
+        print("             (proposals that complete an answer, not required to have found it)")
 
     by_type: dict[str, list[dict]] = defaultdict(list)
     for row in rows:

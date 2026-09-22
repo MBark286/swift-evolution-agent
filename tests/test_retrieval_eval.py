@@ -8,7 +8,12 @@ from pathlib import Path
 
 from qdrant_client import QdrantClient
 
-from eval.retrieval_eval import GoldenQuestion, evaluate, load_golden_set
+from eval.retrieval_eval import (
+    GoldenQuestion,
+    evaluate,
+    evaluate_per_question,
+    load_golden_set,
+)
 from retrieval.bm25 import BM25Index
 from retrieval.dense import ChunkRecord, DenseRetriever, context_header
 from retrieval.embeddings import FakeEmbedder
@@ -187,3 +192,67 @@ def test_evaluate_works_with_a_hybrid_retriever_too(tmp_path: Path) -> None:
     assert report.recall_at_k == 1.0
     assert report.mrr == 1.0
     assert report.mrr == 1.0
+
+
+def _q(text: str, expected: list[int], supporting: list[int] | None = None) -> GoldenQuestion:
+    return GoldenQuestion(
+        question=text,
+        expected_se_numbers=expected,
+        type="identify",
+        expected_answer_sketch="",
+        supporting_se_numbers=supporting or [],
+    )
+
+
+def test_a_supporting_proposal_is_not_required_to_score_the_row(tmp_path: Path) -> None:
+    """The row this exists for: SE-0350 declares the Regex methods throwing,
+    SE-0351 and SE-0357 say where the errors come from. Finding the answer and
+    missing a complement used to score 1 out of 3."""
+    answer, complement = _record(350, "answer"), _record(351, "complement")
+    records = [answer, complement]
+    vectors = {_indexed(answer): [1.0, 0.0], _indexed(complement): [0.0, 1.0], "q": [1.0, 0.0]}
+    retriever = _retriever(tmp_path, vectors, records)
+
+    results = evaluate_per_question(retriever, [_q("q", [350], [351, 357])], k=1)
+
+    assert results[0].recall == 1.0
+    assert results[0].supporting_recall == 0.0
+
+
+def test_supporting_recall_counts_the_complements_that_were_found(tmp_path: Path) -> None:
+    answer, complement = _record(350, "answer"), _record(351, "complement")
+    records = [answer, complement]
+    vectors = {_indexed(answer): [1.0, 0.0], _indexed(complement): [0.9, 0.1], "q": [1.0, 0.0]}
+    retriever = _retriever(tmp_path, vectors, records)
+
+    results = evaluate_per_question(retriever, [_q("q", [350], [351, 357])], k=5)
+
+    assert results[0].supporting_recall == 0.5
+
+
+def test_a_row_with_no_supporting_proposals_reports_none_not_zero(tmp_path: Path) -> None:
+    """Zero would drag the average down with rows that have nothing to find."""
+    records = [_record(1, "about A")]
+    vectors = {_indexed(records[0]): [1.0, 0.0], "q": [1.0, 0.0]}
+    retriever = _retriever(tmp_path, vectors, records)
+
+    results = evaluate_per_question(retriever, [_q("q", [1])], k=5)
+
+    assert results[0].supporting_recall is None
+
+
+def test_a_comparison_question_keeps_both_of_its_proposals_required(tmp_path: Path) -> None:
+    records = [_record(335, "any"), _record(244, "some")]
+    vectors = {_indexed(records[0]): [1.0, 0.0], _indexed(records[1]): [0.0, 1.0], "q": [1.0, 0.0]}
+    retriever = _retriever(tmp_path, vectors, records)
+
+    results = evaluate_per_question(retriever, [_q("q", [335, 244])], k=1)
+
+    assert results[0].recall == 0.5
+    assert results[0].supporting_recall is None
+
+
+def test_load_golden_set_defaults_supporting_to_empty() -> None:
+    questions = load_golden_set(Path(__file__).parent / "fixtures" / "golden_sample.jsonl")
+
+    assert all(q.supporting_se_numbers == [] for q in questions)

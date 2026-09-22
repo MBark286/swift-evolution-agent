@@ -6,7 +6,9 @@
       335,
       309
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       309,
@@ -23,7 +25,9 @@
       337,
       296
     ],
+    "supporting_se_numbers": [],
     "recall": 0.5,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       337,
@@ -40,7 +44,9 @@
       392,
       306
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       392,
@@ -57,7 +63,9 @@
       241,
       180
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       241,
@@ -74,7 +82,9 @@
       59,
       6
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       59,
@@ -90,7 +100,9 @@
     "expected_se_numbers": [
       277
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       277,
@@ -106,7 +118,9 @@
     "expected_se_numbers": [
       472
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       472,
@@ -122,7 +136,9 @@
     "expected_se_numbers": [
       254
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.25,
     "retrieved_se_numbers": [
       447,
@@ -138,7 +154,9 @@
     "expected_se_numbers": [
       7
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       7,
@@ -154,7 +172,9 @@
     "expected_se_numbers": [
       221
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       221,
@@ -170,7 +190,9 @@
     "expected_se_numbers": [
       252
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       252,
@@ -186,7 +208,9 @@
     "expected_se_numbers": [
       487
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       487,
@@ -202,7 +226,9 @@
     "expected_se_numbers": [
       315
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.5,
     "retrieved_se_numbers": [
       244,
@@ -218,7 +244,9 @@
     "expected_se_numbers": [
       451
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       451,
@@ -234,7 +262,9 @@
     "expected_se_numbers": [
       365
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       365,
@@ -250,7 +280,9 @@
     "expected_se_numbers": [
       1
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.5,
     "retrieved_se_numbers": [
       6,
@@ -266,7 +298,9 @@
     "expected_se_numbers": [
       480
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       480,
@@ -282,7 +316,9 @@
     "expected_se_numbers": [
       296
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.5,
     "retrieved_se_numbers": [
       167,
@@ -298,7 +334,9 @@
     "expected_se_numbers": [
       306
     ],
+    "supporting_se_numbers": [],
     "recall": 0.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.0,
     "retrieved_se_numbers": [
       211,
@@ -314,7 +352,9 @@
     "expected_se_numbers": [
       380
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.25,
     "retrieved_se_numbers": [
       511,
@@ -330,7 +370,9 @@
     "expected_se_numbers": [
       393
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.25,
     "retrieved_se_numbers": [
       398,
@@ -346,7 +388,9 @@
     "expected_se_numbers": [
       423
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       423,
@@ -362,7 +406,9 @@
     "expected_se_numbers": [
       443
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       443,
@@ -378,7 +424,9 @@
     "expected_se_numbers": [
       324
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       324,
@@ -394,7 +442,9 @@
     "expected_se_numbers": [
       143
     ],
+    "supporting_se_numbers": [],
     "recall": 0.0,
+    "supporting_recall": null,
     "reciprocal_rank": 0.0,
     "retrieved_se_numbers": [
       244,
@@ -410,7 +460,9 @@
     "expected_se_numbers": [
       277
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       277,
@@ -426,7 +478,9 @@
     "expected_se_numbers": [
       187
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       187,
@@ -442,7 +496,9 @@
     "expected_se_numbers": [
       304
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       304,
@@ -458,7 +514,9 @@
     "expected_se_numbers": [
       235
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       235,
@@ -474,7 +532,9 @@
     "expected_se_numbers": [
       197
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       197,
@@ -490,7 +550,9 @@
     "expected_se_numbers": [
       380
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       380,
@@ -506,7 +568,9 @@
     "expected_se_numbers": [
       279
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       279,
@@ -522,7 +586,9 @@
     "expected_se_numbers": [
       413
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       413,
@@ -538,7 +604,9 @@
     "expected_se_numbers": [
       409
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       409,
@@ -554,7 +622,9 @@
     "expected_se_numbers": [
       252
     ],
+    "supporting_se_numbers": [],
     "recall": 1.0,
+    "supporting_recall": null,
     "reciprocal_rank": 1.0,
     "retrieved_se_numbers": [
       252,
