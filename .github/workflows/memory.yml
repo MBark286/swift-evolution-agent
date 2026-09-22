@@ -6,8 +6,6 @@ name: memory budget
 # smallest hosting plan imposes; an exit code of 137 means the kernel killed it.
 
 on:
-  push:
-    branches: [memory-budget]
   workflow_dispatch:
 
 jobs:
