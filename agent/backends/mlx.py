@@ -61,9 +61,12 @@ def _load(model_name: str) -> tuple[Any, Any]:
 # from the clock unless the caller passes one. The date is part of the prompt,
 # so the same question with the same excerpts got a different answer on a
 # different day, greedy decoding notwithstanding, and no generation or judge run
-# could be reproduced the next day. This is the template's own fallback for when
-# it has no clock; templates that do not use the variable ignore it.
-TEMPLATE_DATE = "26 Jul 2024"
+# could be reproduced the next day. So the date is fixed, and it is the day the
+# corpus snapshot and the published judge figures were taken: a prompt that says
+# it is July 2024, the template's own fallback, sits next to excerpts from
+# proposals that shipped in Swift 6.4, long after it. Templates that do not use
+# the variable ignore it.
+TEMPLATE_DATE = "23 Sep 2026"
 
 
 def _generate(model: Any, tokenizer: Any, chat: list[dict[str, str]], max_tokens: int) -> str:
