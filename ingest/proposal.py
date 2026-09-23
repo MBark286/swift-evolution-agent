@@ -25,11 +25,12 @@ class Proposal:
 
 def parse_proposal(filename: str, text: str, max_chars: int = 1500, overlap: int = 200) -> Proposal:
     """Parse filename + raw markdown text into a Proposal; never raises (see module docstring)."""
-    header = parse_header(text)
+    se_number = se_number_from_filename(filename)
+    header = parse_header(text, se_number)
     body = extract_body(text)
     chunks = chunk_body(body, max_chars=max_chars, overlap=overlap)
     return Proposal(
-        se_number=se_number_from_filename(filename),
+        se_number=se_number,
         filename=filename,
         header=header,
         chunks=chunks,
