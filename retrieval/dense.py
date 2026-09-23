@@ -9,15 +9,22 @@ fusion/reranking are a separate PR.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+from numpy.typing import NDArray
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
 from .embeddings import Embedder
 
 _COLLECTION = "chunks"
+
+# One vector per chunk, in chunk order: what an Embedder returns, or what
+# retrieval.vectors loads back from disk.
+type Vectors = Sequence[Sequence[float]] | NDArray[np.float32]
 
 
 @dataclass(frozen=True)
@@ -54,8 +61,27 @@ def context_header(record: ChunkRecord) -> str:
         parts.append(record.status)
     if record.swift_version:
         parts.append(f"Swift {record.swift_version}")
-    parts.append(record.section or "Introduction")
+    parts.append(section_label(record))
     return " | ".join(parts)
+
+
+def section_label(record: ChunkRecord) -> str:
+    """The section name a chunk is shown and cited under. A proposal's
+    preamble, the text before its first heading, has no section of its own and
+    is labelled "Introduction", so anything that matches a citation against
+    a chunk has to compare against this, not against `record.section`."""
+    return record.section or "Introduction"
+
+
+def embedding_text(record: ChunkRecord) -> str:
+    """The exact text a chunk is embedded as: its context_header, then its text.
+
+    Embedding the header too, not just the text, matters for the same reason
+    it matters to BM25 (see context_header's docstring). Anything that
+    computes corpus vectors outside DenseRetriever.build() has to embed this
+    and nothing else, or the vectors it saves describe a different corpus
+    from the one they are searched with."""
+    return f"{context_header(record)}\n{record.text}"
 
 
 def load_chunk_records(index_path: Path) -> list[ChunkRecord]:
@@ -91,17 +117,26 @@ class DenseRetriever:
         self._records: dict[int, ChunkRecord] = {}
         self._built = False
 
-    def build(self, records: list[ChunkRecord]) -> None:
-        """Embed every record's context_header + text, then (re)populate the
-        collection. Replaces any prior index. Embedding the header too, not
-        just text, matters for the same reason it matters to BM25 (see
-        context_header's docstring): a proposal's own body almost never
-        names itself, so without it a query naming a proposal directly has
-        no lexical or semantic signal pointing at that proposal's own
-        chunks specifically."""
-        vectors = self._embedder.embed(
-            [f"{context_header(record)}\n{record.text}" for record in records]
-        )
+    def build(
+        self,
+        records: list[ChunkRecord],
+        vectors: Vectors | None = None,
+    ) -> None:
+        """Embed every record's embedding_text(), then (re)populate the
+        collection. Replaces any prior index.
+
+        `vectors` skips the embedding, which takes about ten minutes on the
+        real corpus: one vector per record, in the same order, as
+        retrieval.vectors saves them. A count or a dimension that does not
+        match raises ValueError before the previous index is touched."""
+        if vectors is None:
+            vectors = self._embedder.embed([embedding_text(record) for record in records])
+        if len(vectors) != len(records):
+            raise ValueError(f"{len(vectors)} vectors for {len(records)} records")
+        dimension = self._embedder.dimension
+        for i, vector in enumerate(vectors):
+            if len(vector) != dimension:
+                raise ValueError(f"vector {i} has {len(vector)} dimensions, expected {dimension}")
 
         if self._client.collection_exists(_COLLECTION):
             self._client.delete_collection(_COLLECTION)
@@ -114,7 +149,7 @@ class DenseRetriever:
         points = []
         for i, (record, vector) in enumerate(zip(records, vectors, strict=True)):
             new_records[i] = record
-            points.append(PointStruct(id=i, vector=vector, payload={}))
+            points.append(PointStruct(id=i, vector=[float(x) for x in vector], payload={}))
         if points:
             self._client.upsert(collection_name=_COLLECTION, points=points)
         self._records = new_records

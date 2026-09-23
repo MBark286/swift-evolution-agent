@@ -67,20 +67,31 @@ class FastEmbedEmbedder:
 
 
 class FakeEmbedder:
-    """Deterministic embedder for tests: looks up hand-assigned vectors, no model."""
+    """Deterministic embedder for tests: looks up hand-assigned vectors, no model.
 
-    def __init__(self, vectors: dict[str, list[float]], dimension: int) -> None:
+    `passages=False` makes embed() fail the test while embed_query() keeps
+    working, for tests that a caller given precomputed vectors never embeds
+    the corpus itself."""
+
+    def __init__(
+        self, vectors: dict[str, list[float]], dimension: int, passages: bool = True
+    ) -> None:
         self._vectors = vectors
         self._dimension = dimension
+        self._passages = passages
 
     @property
     def dimension(self) -> int:
         return self._dimension
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        zero = [0.0] * self._dimension
-        return [self._vectors.get(text, zero) for text in texts]
+        if not self._passages:
+            raise AssertionError("the corpus was embedded although its vectors were given")
+        return [self._lookup(text) for text in texts]
 
     def embed_query(self, text: str) -> list[float]:
         """No prefix: the tests' vectors are keyed by the literal query."""
-        return self.embed([text])[0]
+        return self._lookup(text)
+
+    def _lookup(self, text: str) -> list[float]:
+        return self._vectors.get(text, [0.0] * self._dimension)

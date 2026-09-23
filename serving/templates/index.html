@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Swift Evolution agent</title>
+<style nonce="{{ nonce }}">
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f2;
+    --surface: #ffffff;
+    --text: #1b1b1f;
+    --text-2: #3b3b42;
+    --muted: #5c5c64;
+    --border: #e0e0da;
+    --border-strong: #c6c6bf;
+    --accent: #2350c8;
+    --accent-hover: #1a3ea3;
+    --on-accent: #ffffff;
+    --accent-soft: #e7ecfa;
+    --accent-line: #8ea4e3;
+    --ok: #176338;
+    --ok-soft: #e3f1e8;
+    --ok-line: #a6d2b8;
+    --warn: #874c00;
+    --warn-soft: #fcefd8;
+    --warn-line: #e6bd7e;
+    --warn-band: #fae1b3;
+    --warn-ink: #6e3d00;
+    --bad: #b3261e;
+    --bad-soft: #fcebe8;
+    --bad-line: #eeaaa3;
+    --plain-soft: #eeeeea;
+    --code-bg: #f3f3ef;
+    --bar-track: #e6e6e0;
+    --bar: #74747c;
+    --tick: #3b3b42;
+    --skeleton: #e4e4dd;
+    --skeleton-hi: #fbfbf9;
+    --shadow: 0 1px 2px rgba(24, 24, 32, 0.05), 0 1px 1px rgba(24, 24, 32, 0.03);
+    --radius: 12px;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121214;
+      --surface: #1c1c1f;
+      --text: #ececef;
+      --text-2: #d0d0d6;
+      --muted: #a3a3ab;
+      --border: #2e2e33;
+      --border-strong: #45454d;
+      --accent: #8eabff;
+      --accent-hover: #afc3ff;
+      --on-accent: #0e1222;
+      --accent-soft: #1f2842;
+      --accent-line: #4d64a8;
+      --ok: #6fd39a;
+      --ok-soft: #15291d;
+      --ok-line: #2d5c40;
+      --warn: #f2b55c;
+      --warn-soft: #2e2416;
+      --warn-line: #6e5226;
+      --warn-band: #3b2c12;
+      --warn-ink: #f7c574;
+      --bad: #ff8a80;
+      --bad-soft: #341c1a;
+      --bad-line: #783a33;
+      --plain-soft: #26262a;
+      --code-bg: #242428;
+      --bar-track: #2f2f35;
+      --bar: #9d9da6;
+      --tick: #c4c4cc;
+      --skeleton: #2a2a30;
+      --skeleton-hi: #4a4a54;
+      --shadow: 0 0 0 transparent;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
+  }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* Layout: one column on phones and tablets, the answer beside its evidence from 1180 px. */
+  main {
+    max-width: 1280px; margin: 0 auto; padding: 20px 16px 64px;
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "form" "answer" "side";
+  }
+  #result { display: contents; }
+
+  /* Header: the mark and the title, one line on what the model is told, and the setup as pills. */
+  header.top {
+    grid-area: head; display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "mark title" "lede lede" "facts facts";
+    column-gap: 12px; row-gap: 6px; align-items: center;
+    padding-bottom: 16px; margin-bottom: 22px; border-bottom: 1px solid var(--border);
+  }
+  .mark { grid-area: mark; width: 30px; height: 30px; flex: none; }
+  .mark-bg { fill: var(--accent); }
+  .mark-fg { fill: none; stroke: var(--on-accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .mark-dot { fill: var(--on-accent); }
+  h1 { grid-area: title; margin: 0; font-size: 19px; line-height: 1.25; font-weight: 700; letter-spacing: -0.012em; }
+  .lede { grid-area: lede; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .facts { grid-area: facts; display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .facts li {
+    font-size: 12px; line-height: 16px; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px;
+  }
+
+  /* Column labels: Question, Answer, Evidence */
+  .col-label {
+    display: block; margin: 0 0 10px; font-size: 12px; line-height: 16px; font-weight: 650;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  }
+
+  /* Question */
+  #ask-form { grid-area: form; margin: 0; min-width: 0; }
+  .ask {
+    display: flex; gap: 12px; align-items: flex-end;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 12px 12px 12px 16px; box-shadow: var(--shadow);
+  }
+  .ask:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft); }
+  textarea {
+    flex: 1; min-width: 0; min-height: 54px; max-height: 240px; resize: none; overflow-y: auto; border: 0; outline: 0;
+    padding: 3px 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  button {
+    font: inherit; font-size: 15px; font-weight: 600; color: var(--on-accent); background: var(--accent);
+    border: 0; border-radius: 9px; padding: 9px 22px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: var(--accent-hover); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .hint { margin: 9px 2px 0; font-size: 13px; color: var(--muted); }
+  kbd {
+    display: inline-block; font: 600 11.5px/1 var(--sans); color: var(--text-2); background: var(--surface);
+    border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px 2px;
+  }
+
+  /* Busy: what is happening and for how long. It sits at the right end of the Answer heading row,
+     in the same grid cell as the answer column, so it takes no row of its own and nothing below it
+     moves when it appears or empties. */
+  #status {
+    grid-area: answer; align-self: start; justify-self: end; z-index: 1;
+    display: flex; align-items: center; gap: 10px; max-width: calc(100% - 92px); height: 22px; margin-top: 26px;
+    color: var(--text-2); font-size: 15px; line-height: 22px; white-space: nowrap;
+  }
+  #status:empty { display: none; }
+  #status > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .elapsed {
+    flex: none; display: inline-block; min-width: 50px; padding: 0 9px; text-align: center;
+    font: 600 13px/20px var(--mono); font-variant-numeric: tabular-nums; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px;
+  }
+  .answer-card.pending { overflow: hidden; }
+  .progress { position: relative; height: 3px; overflow: hidden; background: var(--accent-soft); }
+  .progress::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 3px;
+    background: var(--accent); animation: sweep 1.5s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+  }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  .pending-body { padding: 18px 24px 16px; }
+  .shimmer {
+    display: block; height: 12px; margin: 0 0 16px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--skeleton) 0%, var(--skeleton) 30%, var(--skeleton-hi) 50%, var(--skeleton) 70%, var(--skeleton) 100%);
+    background-size: 300% 100%; animation: shimmer 1.6s linear infinite;
+  }
+  .shimmer:last-child { margin-bottom: 4px; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+
+  /* Answer */
+  .answer-col { grid-area: answer; margin-top: 26px; min-width: 0; }
+  .col-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-height: 22px; }
+  .col-head .col-label { margin: 0; }
+  .answer-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .answer-card.abstained { border-color: var(--warn-line); }
+  .verdict { display: flex; align-items: center; gap: 10px; }
+  .verdict.ok { padding: 16px 24px 0; }
+  .verdict.warn {
+    padding: 11px 24px; background: var(--warn-band); color: var(--warn-ink);
+    border-bottom: 1px solid var(--warn-line); border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+    font-size: 15px; line-height: 22px;
+  }
+  .verdict.warn strong { font-weight: 700; font-size: 16px; }
+  .verdict.warn .state-icon { background: var(--warn-ink); }
+  .verdict-note { color: var(--warn-ink); }
+  .answer-body { padding: 14px 24px 14px; }
+  .verdict.warn + .answer-body { padding-top: 16px; }
+  .answer { font-size: 17px; line-height: 1.65; }
+  .answer p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .answer > * + * { margin-top: 12px; }
+  .answer > pre {
+    margin: 16px 0; padding: 14px 16px; border-radius: 9px; background: var(--code-bg); border: 1px solid var(--border);
+    font: 13.5px/1.7 var(--mono); white-space: pre; overflow-x: auto;
+  }
+  .answer > pre:first-child { margin-top: 0; }
+  .answer > pre:last-child { margin-bottom: 0; }
+  .answer > pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .timing {
+    display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 18px 0 0; padding-top: 12px;
+    border-top: 1px solid var(--border); font-size: 13px; color: var(--muted);
+  }
+  .timing b { font-weight: 600; color: var(--text-2); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font-size: 13px; line-height: 20px; font-weight: 650; border-radius: 999px; padding: 2px 11px 2px 3px;
+  }
+  .badge.ok { color: var(--ok); background: var(--ok-soft); box-shadow: inset 0 0 0 1px var(--ok-line); }
+  .badge.ok .state-icon { background: var(--ok); }
+  .badge .state-icon, .verdict .state-icon { width: 20px; height: 20px; }
+
+  /* Citation chips: the source number, then the model's literal citation text. A chip and the
+     punctuation right after it share one unbreakable span, so no line starts with "," or ".". */
+  .cite-glue { display: inline-flex; align-items: baseline; max-width: 100%; white-space: nowrap; vertical-align: baseline; }
+  .cite-punct { flex: none; }
+  .cite {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+    font: 600 13.5px/20px var(--sans); color: var(--accent); background: var(--accent-soft);
+    border: 1px solid transparent; border-radius: 999px; padding: 0 8px 0 2px; margin: 0;
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .cite-rank {
+    flex: none; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent); font: 700 11.5px/1 var(--sans); font-variant-numeric: tabular-nums;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .cite-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  a.cite:hover, a.cite.linked { background: var(--accent); color: var(--on-accent); }
+  a.cite:hover .cite-rank, a.cite.linked .cite-rank { background: var(--on-accent); color: var(--accent); }
+  /* Focus is drawn inside the chip, so it never covers the glued punctuation or the word before.
+     The transparent outline shows up only in forced-colors mode, where shadows are dropped. */
+  a.cite:focus-visible {
+    outline: 2px solid transparent; outline-offset: -2px;
+    border-color: var(--on-accent); box-shadow: 0 0 0 1px var(--accent);
+  }
+  .cite.unretrieved {
+    color: var(--bad); background: var(--bad-soft); border: 1px dashed var(--bad); padding: 0 2px 0 10px; cursor: help;
+  }
+  .cite-flag {
+    flex: none; font: 700 11.5px/16px var(--sans); letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--surface); background: var(--bad); border-radius: 999px; padding: 0 7px;
+  }
+  .answer pre .cite-glue { max-width: none; }
+  .answer pre .cite { max-width: none; font-size: 12.5px; line-height: 19px; }
+  .answer pre .cite-rank { min-width: 17px; height: 17px; font-size: 11px; }
+
+  /* Evidence column */
+  .evidence, .intro { grid-area: side; margin-top: 34px; min-width: 0; }
+  details.panel > summary {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 12px; list-style: none; cursor: pointer; border-radius: 6px;
+  }
+  details.panel > summary .col-label { margin: 0; }
+  details.panel:not([open]) > summary { margin-bottom: 0; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .panel-meta { margin-left: auto; font-size: 13px; line-height: 16px; color: var(--muted); }
+  .chevron { flex: none; display: inline-grid; place-items: center; width: 12px; height: 12px; }
+  .chevron::before {
+    content: ""; width: 6px; height: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+    transform: translateY(-1px) rotate(45deg); transition: transform 0.15s ease;
+  }
+  details:not([open]) > summary .chevron::before { transform: rotate(-45deg); }
+  details.chunk:not([open]) > summary .chevron::before { transform: translateX(-1px) rotate(-45deg); }
+
+  .ev-section + .ev-section { margin-top: 26px; }
+  .section-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; }
+  .section-head h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 650; }
+  .count {
+    font-size: 12px; font-weight: 650; line-height: 18px; color: var(--muted); background: var(--plain-soft);
+    border-radius: 999px; padding: 0 8px;
+  }
+  .score-head { margin-left: auto; padding-right: 15px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--muted); }
+  .footnote { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+
+  /* Decision tiles */
+  .decision { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+  .tile { border-radius: 10px; padding: 12px 14px 13px; background: var(--plain-soft); border: 1px solid var(--border); }
+  .tile.ok { background: var(--ok-soft); border-color: var(--ok-line); }
+  .tile.warn { background: var(--warn-soft); border-color: var(--warn-line); }
+  .tile.bad { background: var(--bad-soft); border-color: var(--bad-line); }
+  .tile dt { font-size: 11.5px; line-height: 16px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .tile dd { margin: 5px 0 0; }
+  .value { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 22px; font-weight: 650; color: var(--text); }
+  .tile.ok .value { color: var(--ok); }
+  .tile.warn .value { color: var(--warn); }
+  .tile.bad .value { color: var(--bad); }
+  .state-icon {
+    flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .tile.ok .state-icon { background: var(--ok); }
+  .tile.warn .state-icon { background: var(--warn); }
+  .tile.bad .state-icon { background: var(--bad); }
+  .glyph { width: 12px; height: 12px; fill: none; stroke: var(--surface); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .note { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+
+  /* Retrieved chunks: rank, proposal and section, score; the bar on its own row under them. */
+  ol.chunks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .chunk-item { border-radius: 10px; scroll-margin: 16px; }
+  details.chunk {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .chunk-item.cited details.chunk { border-color: var(--accent-line); }
+  details.chunk:hover { border-color: var(--border-strong); }
+  .chunk-item.cited details.chunk:hover { border-color: var(--accent); }
+  .chunk-item.linked details.chunk { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft); }
+  details.chunk > summary {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) 56px 12px;
+    grid-template-areas: "rank who tag chev" "rank where where where" "rank bar num num";
+    column-gap: 10px; row-gap: 2px; align-items: center;
+    padding: 12px 14px 13px; list-style: none; cursor: pointer; border-radius: 9px;
+  }
+  details.chunk > summary:focus-visible { outline-offset: 2px; }
+  .rank {
+    grid-area: rank; align-self: start; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong); color: var(--muted); font: 600 12px/1 var(--mono);
+  }
+  .chunk-item.cited .rank { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .who { grid-area: who; min-width: 0; font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
+  .who .se { font-weight: 700; }
+  .who .title { font-weight: 500; }
+  .answer p code, .who code {
+    font: 500 0.87em/1 var(--mono); background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 4px;
+  }
+  .where { grid-area: where; min-width: 0; font-size: 13px; line-height: 22px; color: var(--muted); overflow-wrap: anywhere; }
+  .num {
+    grid-area: num; justify-self: end; font: 650 15px/24px var(--sans); font-variant-numeric: tabular-nums;
+    color: var(--text); white-space: nowrap;
+  }
+  /* The pill and the chevron sit on the first title line, beside the rank, even when the title wraps. */
+  .tag { grid-area: tag; justify-self: end; align-self: start; display: flex; margin-top: 1px; }
+  .cited-pill {
+    display: block; font: 700 13px/22px var(--sans); letter-spacing: 0.01em; color: var(--on-accent);
+    background: var(--accent); border-radius: 999px; padding: 0 10px;
+  }
+  details.chunk > summary > .chevron { grid-area: chev; align-self: start; margin-top: 6px; }
+  .bar { grid-area: bar; position: relative; display: block; height: 14px; }
+  .bar .track { position: absolute; left: 0; right: 0; top: 4px; height: 6px; border-radius: 3px; background: var(--bar-track); }
+  .bar .fill { position: absolute; top: 4px; height: 6px; min-width: 2px; background: var(--bar); }
+  .bar .fill.pos { border-radius: 0 3px 3px 0; }
+  .bar .fill.neg { border-radius: 3px 0 0 3px; }
+  .chunk-item.cited .bar .fill.pos { background: var(--accent); }
+  .bar .zero { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick); }
+  .excerpt { margin: 0 14px 14px 48px; }
+  .excerpt-label {
+    margin: 2px 0 6px; font-size: 11.5px; line-height: 16px; font-weight: 650; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .chunk-text {
+    margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--code-bg);
+    font: 12.5px/1.6 var(--mono); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .chunk-item.flash details.chunk { animation: flash 1.6s ease-out; }
+  @keyframes flash {
+    0%, 35% { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft); }
+    100% { background: var(--surface); }
+  }
+  .empty { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* Before the first question: what happens to it. */
+  .intro-title { margin: 0 0 14px; font-size: 19px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .step {
+    display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; align-items: start;
+    padding: 14px 18px 15px 14px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .step-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); }
+  .step-icon svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .step h3 { margin: 0 0 2px; font-size: 15px; line-height: 20px; font-weight: 650; }
+  .step p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+  .nowrap { white-space: nowrap; }
+
+  /* While waiting, and after a failed request */
+  .placeholder {
+    border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 16px 18px;
+    color: var(--muted); font-size: 14px; line-height: 1.5;
+  }
+  .placeholder p { margin: 0; }
+
+  .error {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 18px 15px 16px; border-radius: var(--radius); background: var(--bad-soft); color: var(--text-2); border: 1px solid var(--bad-line);
+  }
+  .error .state-icon { background: var(--bad); margin-top: 1px; }
+  .error-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--bad); font-size: 16px; line-height: 22px; font-weight: 700; }
+  .error-code {
+    font: 650 12px/18px var(--mono); color: var(--bad); background: var(--surface);
+    border: 1px solid var(--bad-line); border-radius: 999px; padding: 0 8px;
+  }
+  .error-message { margin: 4px 0 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+
+  @media (min-width: 640px) {
+    main { padding: 24px 32px 72px; }
+  }
+  @media (min-width: 1180px) {
+    header.top {
+      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mark title facts" "mark lede lede";
+      column-gap: 14px; row-gap: 1px; margin-bottom: 26px;
+    }
+    .mark { width: 38px; height: 38px; }
+    .facts { margin: 0; justify-content: flex-end; }
+    main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px;
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas: "head head" "form side" "answer side";
+    }
+    .evidence, .intro { align-self: start; margin-top: 0; }
+    /* The headline and its gap take 26 px from the Question label's top, like the label row, so the
+       Retrieve card's top edge meets the question box; the 4 px lift centres the headline on the label. */
+    .intro { margin-top: -4px; }
+    .intro-title { line-height: 22px; margin-bottom: 8px; }
+  }
+  @media (max-width: 560px) {
+    .verdict.ok { padding: 14px 16px 0; }
+    .verdict.warn { flex-wrap: wrap; row-gap: 0; padding: 10px 16px; }
+    .verdict-note { flex-basis: 100%; padding-left: 30px; }
+    .answer-body { padding: 12px 16px 14px; }
+    .pending-body { padding: 16px 16px 14px; }
+    .answer { font-size: 16px; }
+    .answer > pre { padding: 12px 14px; }
+    .decision { grid-template-columns: 1fr; }
+    .excerpt { margin-left: 14px; }
+  }
+  @media (max-width: 359px) {
+    #status { gap: 6px; max-width: calc(100% - 70px); font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress::before { animation: none; width: 100%; opacity: 0.45; }
+    .shimmer { animation: none; background: var(--skeleton); }
+    .chunk-item.flash details.chunk { animation: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft); }
+    .cite, .cite-rank, details.chunk, .chevron::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect class="mark-bg" width="32" height="32" rx="8"/>
+      <path class="mark-fg" d="M12.5 9H9v14h3.5M19.5 9H23v14h-3.5"/>
+      <circle class="mark-dot" cx="16" cy="16" r="2.2"/>
+    </svg>
+    <h1>Swift Evolution agent</h1>
+    <p class="lede">The model is told to cite a proposal for each claim, or to say it does not know.</p>
+    <ul class="facts" aria-label="Setup">
+      <li>{{ model }}</li>
+      {% if corpus %}<li>{{ corpus }}</li>{% endif %}
+      <li>top {{ k }}, reranked by a cross-encoder</li>
+    </ul>
+  </header>
+
+  <form id="ask-form" autocomplete="off">
+    <label class="col-label" for="question">Question</label>
+    <div class="ask">
+      <textarea id="question" name="question" rows="2" maxlength="{{ max_chars }}"
+        placeholder="Ask about a Swift Evolution proposal" required autofocus></textarea>
+      <button id="ask-button" type="submit">Ask</button>
+    </div>
+    <p class="hint"><kbd>Enter</kbd> to ask, <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line.</p>
+  </form>
+
+  <div id="status" aria-hidden="true"></div>
+  <div id="announce" class="visually-hidden" role="status" aria-live="polite"></div>
+  <div id="result">
+    <section class="intro" aria-labelledby="intro-title">
+      <h2 id="intro-title" class="intro-title">Every answer comes with its evidence</h2>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="5.75"/><path d="M14.75 14.75L19.5 19.5"/></svg></span>
+          <div>
+            <h3>Retrieve</h3>
+            <p>The top {{ k }} {% if corpus %}of {{ corpus }}{% else %}chunks{% endif %}, reranked by a <span class="nowrap">cross-encoder</span> for your question.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5.5 4.75h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H11l-4.25 3.25v-3.25H5.5a2 2 0 0 1-2-2v-8.5a2 2 0 0 1 2-2z"/><path d="M7.75 9.25h8.5M7.75 12.75h5.5"/></svg></span>
+          <div>
+            <h3>Answer</h3>
+            <p>The model is shown those {{ k }} excerpts and told to cite a proposal for each claim, or to say it does not know.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="M8.5 12.25l2.5 2.5 4.75-5.5"/></svg></span>
+          <div>
+            <h3>Check</h3>
+            <p>The decision and the evidence: whether the model abstained, whether each citation was retrieved, and every chunk it was shown.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+  </div>
+</main>
+
+<template id="glyphs">
+  <svg class="glyph" data-glyph="ok" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg>
+  <svg class="glyph" data-glyph="warn" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3.5v5.5M8 12.25v.25"/></svg>
+  <svg class="glyph" data-glyph="bad" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.75 4.75l6.5 6.5M11.25 4.75l-6.5 6.5"/></svg>
+  <svg class="glyph" data-glyph="plain" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg>
+</template>
+
+<script nonce="{{ nonce }}">
+// Everything shown below came from the corpus or from the model, and both are
+// untrusted. It is only ever inserted as text (textContent, createTextNode),
+// never parsed as HTML, so a chunk that contains markup shows the markup.
+(function () {
+  "use strict";
+
+  var MAX_CHARS = {{ max_chars|int }};
+  var form = document.getElementById("ask-form");
+  var input = document.getElementById("question");
+  var button = document.getElementById("ask-button");
+  var status = document.getElementById("status");
+  var announce = document.getElementById("announce");
+  var result = document.getElementById("result");
+  var glyphs = document.getElementById("glyphs");
+  var motion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var twoPane = window.matchMedia ? window.matchMedia("(min-width: 1180px)") : null;
+  var ticker = null;
+  var flashTimer = null;
+  var flashed = null;
+  // Punctuation that closes a phrase: kept on the same line as the chip it follows.
+  var TRAILING = /^[.,;:!?)\]}”’…]+/;
+  // The chips that cite each retrieved chunk, by rank, so hovering either side lights up the other.
+  var chipsByRank = {};
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function append(parent, children) {
+    children.forEach(function (child) {
+      if (child) parent.appendChild(child);
+    });
+    return parent;
+  }
+
+  function hidden(node) {
+    node.setAttribute("aria-hidden", "true");
+    return node;
+  }
+
+  function se(number) {
+    return number === null ? "Unknown proposal" : "SE-" + String(number).padStart(4, "0");
+  }
+
+  function seconds(value) {
+    return value < 10 ? value.toFixed(1) + " s" : Math.round(value) + " s";
+  }
+
+  // A real minus sign, and no sign on a score that rounds to zero.
+  function formatScore(score) {
+    if (typeof score !== "number" || !isFinite(score)) return "n/a";
+    var digits = Math.abs(score).toFixed(2);
+    return (score < 0 && digits !== "0.00" ? "−" : "") + digits;
+  }
+
+  function chevron() {
+    return hidden(el("span", "chevron"));
+  }
+
+  function glyph(kind) {
+    var icon = hidden(el("span", "state-icon"));
+    var source = glyphs.content.querySelector('[data-glyph="' + kind + '"]');
+    if (source) icon.appendChild(document.importNode(source, true));
+    return icon;
+  }
+
+  function reducedMotion() {
+    return Boolean(motion && motion.matches);
+  }
+
+  // The question field grows with what is typed, up to its max-height.
+  function fit() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 240) + "px";
+  }
+
+  function setBusy(busy) {
+    button.disabled = busy;
+    input.readOnly = busy;
+    clearInterval(ticker);
+    status.textContent = "";
+    if (!busy) return;
+    announce.textContent = "Answering.";
+    var started = Date.now();
+    var shown = 0;
+    var elapsed = el("span", "elapsed", "0 s");
+    append(status, [el("span", null, "Retrieving and generating"), elapsed]);
+    ticker = setInterval(function () {
+      var now = Math.floor((Date.now() - started) / 1000);
+      if (now !== shown) {
+        shown = now;
+        elapsed.textContent = now + " s";
+      }
+    }, 250);
+  }
+
+  function columnHead(text) {
+    return append(el("div", "col-head"), [el("h2", "col-label", text)]);
+  }
+
+  function evidenceNote(text) {
+    var evidence = el("aside", "evidence");
+    evidence.setAttribute("aria-label", "Evidence");
+    return append(evidence, [el("h2", "col-label", "Evidence"), append(el("div", "placeholder"), [el("p", null, text)])]);
+  }
+
+  // A progress line and a few grey lines where the answer will be. They hold no data.
+  function showPending() {
+    var body = hidden(el("div", "pending-body"));
+    [96, 100, 91, 97, 58].forEach(function (width) {
+      var line = el("span", "shimmer");
+      line.style.width = width + "%";
+      body.appendChild(line);
+    });
+    var card = append(el("div", "answer-card pending"), [hidden(el("div", "progress")), body]);
+    var answer = append(el("section", "answer-col"), [columnHead("Answer"), card]);
+    answer.setAttribute("aria-label", "Answer");
+    chipsByRank = {};
+    result.textContent = "";
+    append(result, [answer, evidenceNote("The decision and the retrieved chunks arrive with the answer.")]);
+  }
+
+  var ERRORS = {
+    network: ["Not reachable", "Nothing to show: the app did not respond."],
+    http: ["Request failed", "Nothing to show: the request did not come back with an answer."],
+    render: ["Could not display the answer", "Nothing to show: the answer could not be displayed."],
+  };
+
+  function showError(kind, message, httpStatus) {
+    var title = append(el("p", "error-title"), [el("span", null, ERRORS[kind][0])]);
+    if (httpStatus) title.appendChild(el("span", "error-code", "HTTP " + httpStatus));
+    var error = el("div", "error");
+    error.setAttribute("role", "alert");
+    append(error, [glyph("bad"), append(el("div"), [title, el("p", "error-message", message)])]);
+    var answer = append(el("section", "answer-col"), [columnHead("Answer"), error]);
+    answer.setAttribute("aria-label", "Answer");
+    chipsByRank = {};
+    result.textContent = "";
+    append(result, [answer, evidenceNote(ERRORS[kind][1])]);
+    announce.textContent = "";
+  }
+
+  function setLinked(rank, on) {
+    var item = document.getElementById("chunk-" + rank);
+    if (item) item.classList.toggle("linked", on);
+    (chipsByRank[rank] || []).forEach(function (chip) {
+      chip.classList.toggle("linked", on);
+    });
+  }
+
+  function showChunk(rank) {
+    var panel = document.getElementById("panel");
+    var item = document.getElementById("chunk-" + rank);
+    if (!panel || !item) return;
+    panel.open = true;
+    var details = item.querySelector("details");
+    details.open = true;
+    // Beside the answer, scroll as little as possible so the answer stays put.
+    // Stacked on a phone, or when the opened chunk is taller than the screen,
+    // put its top at the top so its header (rank, proposal, score) stays in view.
+    var tall = item.getBoundingClientRect().height > window.innerHeight - 32;
+    item.scrollIntoView({
+      behavior: reducedMotion() ? "auto" : "smooth",
+      block: twoPane && twoPane.matches && !tall ? "nearest" : "start",
+    });
+    details.querySelector("summary").focus({ preventScroll: true });
+    // One chunk flashes at a time: clear the last one before flashing this one,
+    // or a second click inside 1.7 s would leave the first one lit for good.
+    clearTimeout(flashTimer);
+    if (flashed) flashed.classList.remove("flash");
+    void item.offsetWidth;
+    item.classList.add("flash");
+    flashed = item;
+    flashTimer = setTimeout(function () {
+      item.classList.remove("flash");
+      flashed = null;
+    }, 1700);
+  }
+
+  // A chip carries the model's citation exactly as written. Retrieved: the source
+  // number first, linking to its chunk. Not retrieved: dashed, flagged, no link.
+  // Backtick runs, in a proposal title or in the prose of an answer, are shown as
+  // code. Every piece still goes in as a text node; an unmatched backtick stays.
+  function appendWithCode(parent, text) {
+    var pattern = /`([^`\n]+)`/g;
+    var at = 0;
+    var match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > at) parent.appendChild(document.createTextNode(text.slice(at, match.index)));
+      parent.appendChild(el("code", null, match[1]));
+      at = pattern.lastIndex;
+    }
+    if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+    return parent;
+  }
+
+  function citationNode(segment) {
+    var citation = segment.citation;
+    var literal = segment.text;
+    if (citation.chunk_rank === null) {
+      var missing = el("span", "cite unretrieved");
+      missing.title = literal + "\n" + se(citation.se_number) +
+        " was not among the retrieved chunks, so the model never read it.";
+      append(missing, [el("span", "cite-text", literal), el("span", "cite-flag", "not retrieved")]);
+      return missing;
+    }
+    var rank = citation.chunk_rank;
+    var link = el("a", "cite");
+    link.href = "#chunk-" + citation.chunk_rank;
+    link.title = literal + "\nShows retrieved chunk " + rank + ".";
+    link.setAttribute("aria-label", literal + ", retrieved chunk " + rank);
+    append(link, [hidden(el("span", "cite-rank", String(rank))), el("span", "cite-text", literal)]);
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      showChunk(rank);
+    });
+    link.addEventListener("mouseenter", function () { setLinked(rank, true); });
+    link.addEventListener("mouseleave", function () { setLinked(rank, false); });
+    link.addEventListener("focus", function () { setLinked(rank, true); });
+    link.addEventListener("blur", function () { setLinked(rank, false); });
+    (chipsByRank[rank] = chipsByRank[rank] || []).push(link);
+    return link;
+  }
+
+  function renderAnswer(data) {
+    var abstained = data.abstention.abstained;
+    var column = el("section", "answer-col");
+    column.setAttribute("aria-label", "Answer");
+
+    var answer = el("div", "answer");
+    var container = null;
+    var block = null;
+    var glue = null;
+    data.segments.forEach(function (segment) {
+      if (segment.block !== block) {
+        block = segment.block;
+        container = answer.appendChild(el(segment.code ? "pre" : "p"));
+        glue = null;
+      }
+      if (segment.citation) {
+        glue = container.appendChild(el("span", "cite-glue"));
+        glue.appendChild(citationNode(segment));
+        return;
+      }
+      var text = segment.text;
+      var lead = glue ? TRAILING.exec(text) : null;
+      if (lead) {
+        glue.appendChild(el("span", "cite-punct", lead[0]));
+        text = text.slice(lead[0].length);
+      }
+      glue = null;
+      if (!text) return;
+      if (segment.code) container.appendChild(document.createTextNode(text));
+      else appendWithCode(container, text);
+    });
+
+    var verdict = abstained
+      ? append(el("div", "verdict warn"), [glyph("warn"), el("strong", null, "Abstained"),
+        el("span", "verdict-note", "The answer says “I don’t know”.")])
+      : append(el("div", "verdict ok"), [append(el("span", "badge ok"), [glyph("ok"), el("span", null, "Answered")])]);
+
+    var timing = append(el("p", "timing"), [
+      append(el("span"), [document.createTextNode("Retrieval "), el("b", null, seconds(data.retrieval_seconds))]),
+      append(el("span"), [document.createTextNode("Generation "), el("b", null, seconds(data.generation_seconds))]),
+      el("span", null, data.model),
+    ]);
+    var card = append(el("div", "answer-card" + (abstained ? " abstained" : "")), [
+      verdict, append(el("div", "answer-body"), [answer, timing]),
+    ]);
+    return append(column, [columnHead("Answer"), card]);
+  }
+
+  function tile(label, kind, value, note) {
+    return append(el("div", "tile " + kind), [
+      el("dt", null, label),
+      append(el("dd"), [append(el("span", "value"), [glyph(kind), el("span", null, value)]), el("span", "note", note)]),
+    ]);
+  }
+
+  function renderDecision(data) {
+    var citations = data.citations;
+    var unretrieved = citations.filter(function (c) { return c.chunk_rank === null; });
+
+    var decision = data.abstention.abstained
+      ? tile("Abstention", "warn", "Abstained", citations.length === 0
+        ? "The answer says “I don’t know”."
+        : "The answer says “I don’t know”. The model is told to explain what is missing; read its citations against the chunks.")
+      : tile("Abstention", "ok", "Answered", "The answer does not say “I don’t know”.");
+
+    var cited;
+    if (citations.length === 0) {
+      cited = tile("Citations", "plain", "None", "The answer cites no proposal.");
+    } else if (unretrieved.length === 0) {
+      cited = tile("Citations", "ok", citations.length === 1 ? "1 citation, retrieved" : "All " + citations.length + " retrieved",
+        "Every cited proposal is among the retrieved chunks.");
+    } else {
+      var names = unretrieved.map(function (c) { return se(c.se_number); }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      cited = tile("Citations", "bad", unretrieved.length + " of " + citations.length + " not retrieved",
+        names.join(", ") + (names.length === 1 ? " was" : " were") + " never retrieved, so the model cannot have read what it cites.");
+    }
+
+    var section = el("section", "ev-section");
+    append(section, [
+      append(el("div", "section-head"), [el("h3", null, "Decision")]),
+      append(el("dl", "decision"), [decision, cited]),
+      el("p", "footnote", "The model decides whether to abstain. No score threshold is applied."),
+    ]);
+    return section;
+  }
+
+  function titleNode(title) {
+    return appendWithCode(el("span", "title"), String(title || ""));
+  }
+
+  function renderChunks(data) {
+    var section = el("section", "ev-section");
+    var head = append(el("div", "section-head"), [el("h3", null, "Retrieved chunks"), el("span", "count", String(data.chunks.length))]);
+    section.appendChild(head);
+    if (data.chunks.length === 0) {
+      section.appendChild(el("p", "empty", "Nothing was retrieved. The model answered with no excerpts in front of it."));
+      return section;
+    }
+    head.appendChild(hidden(el("span", "score-head", "Cross-encoder score")));
+
+    // One axis for every bar: zero at a tick, the highest score here at the right end,
+    // and a negative score drawn left of zero on the same scale.
+    var scores = data.chunks.map(function (c) { return c.score; })
+      .filter(function (s) { return typeof s === "number" && isFinite(s); });
+    var high = scores.length ? Math.max(0, Math.max.apply(null, scores)) : 0;
+    var low = scores.length ? Math.min(0, Math.min.apply(null, scores)) : 0;
+    var range = high - low;
+    var zero = range > 0 ? -low / range : 0;
+
+    function scoreBar(score) {
+      var bar = hidden(el("span", "bar"));
+      bar.appendChild(el("span", "track"));
+      if (typeof score === "number" && isFinite(score) && score !== 0 && range > 0) {
+        var fill = el("span", "fill " + (score < 0 ? "neg" : "pos"));
+        if (score < 0) fill.style.right = ((1 - zero) * 100).toFixed(3) + "%";
+        else fill.style.left = (zero * 100).toFixed(3) + "%";
+        fill.style.width = (Math.abs(score) / range * 100).toFixed(3) + "%";
+        bar.appendChild(fill);
+      }
+      var tick = el("span", "zero");
+      tick.style.left = (zero * 100).toFixed(3) + "%";
+      bar.appendChild(tick);
+      return bar;
+    }
+
+    var list = el("ol", "chunks");
+    data.chunks.forEach(function (chunk) {
+      var item = el("li", "chunk-item" + (chunk.cited ? " cited" : ""));
+      item.id = "chunk-" + chunk.rank;
+      var details = el("details", "chunk");
+
+      var who = append(el("span", "who"), [el("span", "visually-hidden", "Rank " + chunk.rank + ": "),
+        el("span", "se", se(chunk.se_number)), document.createTextNode(" "), titleNode(chunk.title)]);
+      var num = append(el("span", "num"), [el("span", "visually-hidden", ", cross-encoder score "),
+        document.createTextNode(formatScore(chunk.score))]);
+      var where = el("span", "where", [chunk.section, chunk.status, chunk.swift_version ? "Swift\u00a0" + chunk.swift_version : null]
+        .filter(function (v) { return v; }).join(" · "));
+      var tag = chunk.cited ? append(el("span", "tag"), [el("span", "cited-pill", "Cited")]) : null;
+
+      var summary = append(el("summary"), [hidden(el("span", "rank", String(chunk.rank))), who, num, where, tag,
+        scoreBar(chunk.score), chevron()]);
+      var excerpt = append(el("div", "excerpt"), [el("p", "excerpt-label", "Excerpt the model was shown"),
+        el("div", "chunk-text", chunk.text)]);
+      append(details, [summary, excerpt]);
+      item.addEventListener("mouseenter", function () { setLinked(chunk.rank, true); });
+      item.addEventListener("mouseleave", function () { setLinked(chunk.rank, false); });
+      summary.addEventListener("focus", function () { setLinked(chunk.rank, true); });
+      summary.addEventListener("blur", function () { setLinked(chunk.rank, false); });
+      list.appendChild(append(item, [details]));
+    });
+    section.appendChild(list);
+    var scale = high > 0
+      ? "Bars start at zero, the tick, and are scaled to the highest score here" + (low < 0 ? "; a negative score runs left of zero. " : ". ")
+      : "Bars start at zero, the tick, and run left for negative scores, scaled to the lowest score here. ";
+    section.appendChild(el("p", "footnote",
+      "The score is the cross-encoder’s raw relevance logit: higher is more relevant, and it is not a probability. " +
+      scale + "One chunk per proposal, best first."));
+    return section;
+  }
+
+  function render(data) {
+    chipsByRank = {};
+    var answer = renderAnswer(data);
+    var cited = data.chunks.filter(function (c) { return c.cited; }).length;
+    var panel = el("details", "panel");
+    panel.id = "panel";
+    panel.open = true;
+    var summary = append(el("summary"), [el("h2", "col-label", "Evidence"),
+      el("span", "panel-meta", data.chunks.length + " retrieved · " + cited + " cited"), chevron()]);
+    append(panel, [summary, append(el("div", "panel-body"), [renderDecision(data), renderChunks(data)])]);
+    var evidence = append(el("aside", "evidence"), [panel]);
+    evidence.setAttribute("aria-label", "Evidence");
+    result.textContent = "";
+    append(result, [answer, evidence]);
+    announce.textContent = data.abstention.abstained ? "The model abstained." : "Answer ready.";
+  }
+
+  function describe(response, body) {
+    if (body && typeof body.detail === "string") return body.detail;
+    if (response.status === 422) return "The question must be between 1 and " + MAX_CHARS + " characters.";
+    return "The app gave no reason.";
+  }
+
+  async function ask() {
+    var question = input.value.trim();
+    if (!question || button.disabled) return;
+    fit();
+    showPending();
+    setBusy(true);
+    var response;
+    try {
+      response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question }),
+      });
+    } catch (error) {
+      setBusy(false);
+      showError("network", "The page could not reach the app. Is it still running?");
+      return;
+    }
+    var body = await response.json().catch(function () { return null; });
+    setBusy(false);
+    if (!response.ok) {
+      showError("http", describe(response, body), response.status);
+      return;
+    }
+    try {
+      render(body);
+    } catch (error) {
+      console.error(error);
+      showError("render", "The answer arrived but could not be displayed: " + error.message);
+    }
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    ask();
+  });
+  input.addEventListener("keydown", function (event) {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      ask();
+    }
+  });
+  input.addEventListener("input", fit);
+  window.addEventListener("resize", fit);
+  fit();
+})();
+</script>
+</body>
+</html>
+

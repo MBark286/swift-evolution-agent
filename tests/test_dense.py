@@ -6,10 +6,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from qdrant_client import QdrantClient
 
-from retrieval.dense import ChunkRecord, DenseRetriever, context_header, load_chunk_records
+from retrieval.dense import (
+    ChunkRecord,
+    DenseRetriever,
+    context_header,
+    embedding_text,
+    load_chunk_records,
+)
 from retrieval.embeddings import FakeEmbedder
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -179,3 +186,58 @@ def test_fastembed_query_prefix_is_applied_to_queries_only() -> None:
     assert calls == [
         ["Represent this sentence for searching relevant passages: what is typed throws"]
     ]
+
+
+def test_embedding_text_is_what_build_embeds() -> None:
+    record = _record(296, "Async/await lets you write asynchronous code.")
+
+    assert embedding_text(record) == _indexed(record)
+
+
+def test_build_with_precomputed_vectors_searches_them_without_embedding(tmp_path: Path) -> None:
+    records = [_record(1, "about A"), _record(2, "about B")]
+    embedder = FakeEmbedder({"close to B": [0.1, 0.9]}, dimension=2, passages=False)
+    retriever = DenseRetriever(embedder, QdrantClient(path=str(tmp_path / "qdrant")))
+
+    retriever.build(records, vectors=np.array([[1.0, 0.0], [0.0, 1.0]], dtype=np.float32))
+    results = retriever.search("close to B", k=2)
+
+    assert [r.chunk.se_number for r in results] == [2, 1]
+
+
+def test_precomputed_vectors_rank_exactly_as_embedding_at_build_does(tmp_path: Path) -> None:
+    records = [_record(i, f"text {i}") for i in range(4)]
+    geometry = {_indexed(r): [float(i), 1.0, 0.5] for i, r in enumerate(records)}
+    geometry["query"] = [2.0, 1.0, 0.0]
+    embedder = FakeEmbedder(geometry, dimension=3)
+    embedded = DenseRetriever(embedder, QdrantClient(path=str(tmp_path / "a")))
+    loaded = DenseRetriever(embedder, QdrantClient(path=str(tmp_path / "b")))
+
+    embedded.build(records)
+    loaded.build(records, vectors=np.array(embedder.embed([_indexed(r) for r in records])))
+
+    def ranked(retriever: DenseRetriever) -> list[tuple[int | None, float]]:
+        return [(r.chunk.se_number, round(r.score, 6)) for r in retriever.search("query", k=4)]
+
+    assert ranked(loaded) == ranked(embedded)
+
+
+def test_build_refuses_a_vector_count_that_does_not_match_and_keeps_the_old_index(
+    tmp_path: Path,
+) -> None:
+    first = _record(1, "first")
+    embedder = FakeEmbedder({_indexed(first): [1.0, 0.0], "query": [1.0, 0.0]}, dimension=2)
+    retriever = DenseRetriever(embedder, QdrantClient(path=str(tmp_path / "qdrant")))
+    retriever.build([first])
+
+    with pytest.raises(ValueError, match="1 vectors for 2 records"):
+        retriever.build([first, _record(2, "second")], vectors=[[1.0, 0.0]])
+
+    assert [r.chunk.se_number for r in retriever.search("query", k=5)] == [1]
+
+
+def test_build_refuses_vectors_of_the_wrong_dimension(tmp_path: Path) -> None:
+    retriever = DenseRetriever(FakeEmbedder({}, dimension=2), QdrantClient(location=":memory:"))
+
+    with pytest.raises(ValueError, match="3 dimensions, expected 2"):
+        retriever.build([_record(1, "a")], vectors=[[1.0, 0.0, 0.0]])

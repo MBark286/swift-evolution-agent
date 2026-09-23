@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from agent.backends.base import LLMBackend, Message
-from agent.prompts import format_excerpt
+from agent.prompts import find_citations, format_excerpt, is_abstention
 from retrieval.dense import ChunkRecord
 
 _JUDGE_SYSTEM_PROMPT = """You are grading one answer from a question-answering \
@@ -49,11 +49,6 @@ _VERDICT_LINE_RE = re.compile(
     r"^(GROUNDED|CORRECT)\s*:\s*(true|false)\s*$",
     re.IGNORECASE,
 )
-
-_CITATION_RE = re.compile(r'\[SE-(\d{4}),\s*"[^"]+"\]')
-# The system prompt tells the answering model to say "I don't know" when the
-# excerpts do not support an answer, so an abstention is detectable directly.
-_ABSTENTION_RE = re.compile(r"\bi\s+do\s?n'?t\s+know\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -167,8 +162,7 @@ def check_abstention(answer: str, answerable: bool) -> bool:
     labellers split on them; human arbitration sided with this reading on
     all 7. An answer that misreports its own confidence is a failed
     abstention whatever else it contains."""
-    abstained = bool(_ABSTENTION_RE.search(answer))
-    return abstained != answerable
+    return is_abstention(answer) != answerable
 
 
 def check_citations(answer: str, chunks: list[ChunkRecord], answerable: bool = True) -> bool | None:
@@ -181,9 +175,9 @@ def check_citations(answer: str, chunks: list[ChunkRecord], answerable: bool = T
     excerpts do not support an answer: there is no source to cite for the
     absence of one, and scoring that as a failure punished 8 of 9 correct
     abstentions on the real corpus."""
-    if not answerable and _ABSTENTION_RE.search(answer):
+    if not answerable and is_abstention(answer):
         return None
-    cited = {int(n) for n in _CITATION_RE.findall(answer)}
+    cited = {c.se_number for c in find_citations(answer)}
     if not cited:
         return False
     retrieved = {c.se_number for c in chunks if c.se_number is not None}

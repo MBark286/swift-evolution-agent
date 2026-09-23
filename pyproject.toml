@@ -43,7 +43,7 @@ select = ["E", "F", "I", "UP"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["agent", "retrieval", "memory"]
+files = ["agent", "retrieval", "memory", "serving"]
 
 [[tool.mypy.overrides]]
 module = "rank_bm25"

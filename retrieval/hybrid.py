@@ -16,7 +16,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from .bm25 import BM25Index
-from .dense import ChunkRecord, DenseRetriever
+from .dense import ChunkRecord, DenseRetriever, Vectors
 from .fusion import reciprocal_rank_fusion
 from .rerank import Reranker
 from .se_lookup import extract_se_numbers
@@ -70,9 +70,15 @@ class HybridRetriever:
         self._built = False
         self._by_se_number: dict[int, list[ChunkRecord]] = {}
 
-    def build(self, records: list[ChunkRecord]) -> None:
+    def build(
+        self,
+        records: list[ChunkRecord],
+        vectors: Vectors | None = None,
+    ) -> None:
+        """`vectors` are the corpus embeddings, computed ahead of time; see
+        DenseRetriever.build()."""
         self._built = False
-        self._dense.build(records)
+        self._dense.build(records, vectors)
         self._bm25.build(records)
         by_se_number: dict[int, list[ChunkRecord]] = {}
         for record in records:

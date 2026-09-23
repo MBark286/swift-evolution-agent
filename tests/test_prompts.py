@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from agent.prompts import SYSTEM_PROMPT, build_messages, format_excerpt
+from agent.prompts import (
+    SYSTEM_PROMPT,
+    build_messages,
+    find_citations,
+    format_excerpt,
+    is_abstention,
+)
 from retrieval.dense import ChunkRecord
 
 
@@ -97,3 +103,39 @@ def test_build_messages_joins_multiple_excerpts() -> None:
     assert '[SE-0002, "Motivation"]' in messages[1].content
     assert "First excerpt." in messages[1].content
     assert "Second excerpt." in messages[1].content
+
+
+def test_find_citations_returns_each_citation_with_its_span_in_order() -> None:
+    answer = 'Actors isolate state [SE-0306, "Actor isolation"], see [SE-0313, "Motivation"].'
+
+    citations = find_citations(answer)
+
+    assert [(c.se_number, c.section) for c in citations] == [
+        (306, "Actor isolation"),
+        (313, "Motivation"),
+    ]
+    assert [answer[c.start : c.end] for c in citations] == [
+        '[SE-0306, "Actor isolation"]',
+        '[SE-0313, "Motivation"]',
+    ]
+
+
+def test_find_citations_ignores_shapes_the_prompt_did_not_ask_for() -> None:
+    answer = 'See SE-0306, [SE-306, "Motivation"], [SE-0306] and [SE-0306, Motivation].'
+
+    assert find_citations(answer) == []
+
+
+def test_find_citations_reads_a_formatted_excerpt_label_back() -> None:
+    """The label format_excerpt shows the model is the shape it is told to cite."""
+    label = format_excerpt(_record(296, "Proposed solution", "text")).splitlines()[0]
+
+    [citation] = find_citations(label)
+
+    assert (citation.se_number, citation.section) == (296, "Proposed solution")
+
+
+def test_is_abstention_finds_i_dont_know_anywhere_in_the_answer() -> None:
+    assert is_abstention("I don't know. The excerpts do not say.")
+    assert is_abstention("The excerpts cover actors, but I dont know which version.")
+    assert not is_abstention('Actors were introduced in Swift 5.5 [SE-0306, "Introduction"].')
