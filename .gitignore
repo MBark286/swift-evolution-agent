@@ -10,3 +10,6 @@ dist/
 .env
 docs/
 :memory:.ses
+/proposals/
+/chunks.jsonl
+*.vectors.npz

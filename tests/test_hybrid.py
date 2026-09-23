@@ -288,3 +288,20 @@ def test_naming_an_se_number_does_not_duplicate_a_chunk_already_in_the_pool(
     results = hybrid.search("SE-0296", k=5)
 
     assert len(results) == 1
+
+
+def test_build_with_precomputed_vectors_never_embeds_the_corpus() -> None:
+    records = [_record(1, "alpha release notes"), _record(2, "beta release notes")]
+    dense = DenseRetriever(
+        FakeEmbedder({"alpha": [1.0, 0.0]}, dimension=2, passages=False),
+        QdrantClient(location=":memory:"),
+    )
+    reranker = FakeReranker({"alpha release notes": 1.0, "beta release notes": 0.5})
+    hybrid = HybridRetriever(dense, BM25Index(), reranker)
+
+    hybrid.build(records, vectors=[[1.0, 0.0], [0.0, 1.0]])
+
+    assert [(r.chunk.se_number, r.score) for r in hybrid.search("alpha", k=2)] == [
+        (1, 1.0),
+        (2, 0.5),
+    ]
