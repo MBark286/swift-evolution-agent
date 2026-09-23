@@ -139,3 +139,18 @@ def test_is_abstention_finds_i_dont_know_anywhere_in_the_answer() -> None:
     assert is_abstention("I don't know. The excerpts do not say.")
     assert is_abstention("The excerpts cover actors, but I dont know which version.")
     assert not is_abstention('Actors were introduced in Swift 5.5 [SE-0306, "Introduction"].')
+
+
+def test_a_section_name_with_quotes_in_it_is_still_a_citation() -> None:
+    """The label format_excerpt shows the model carries the section verbatim,
+    quotes included, so a citation copied from it has to parse."""
+    section = 'Future directions > Formalizing "Development-Only" Build Settings'
+    label = format_excerpt(_record(480, section, "text")).splitlines()[0]
+
+    [citation] = find_citations(f'As {label} says, and [SE-0306, "Motivation"] too.')[:1]
+
+    assert (citation.se_number, citation.section) == (480, section)
+    assert [c.se_number for c in find_citations(f'{label} and [SE-0306, "Motivation"]')] == [
+        480,
+        306,
+    ]
