@@ -13,3 +13,4 @@ docs/
 /proposals/
 /chunks.jsonl
 *.vectors.npz
+*.proposals.jsonl
