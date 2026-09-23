@@ -128,3 +128,52 @@ def test_failed_rebuild_leaves_the_previous_index_searchable(
 
     results = index.search("hello", k=5)
     assert [r.chunk.se_number for r in results] == [1]
+
+
+def _chunks() -> list[ChunkRecord]:
+    return [
+        _record(1, "actor isolation and executors"),
+        _record(1, "sendable closures"),
+        _record(2, "actor isolation in depth: actor actor actor"),
+        _record(1, "unrelated words entirely"),
+        # Two more records keep "actor" out of half the corpus, where
+        # BM25Okapi's idf for it would be exactly 0.
+        _record(3, "result builders"),
+        _record(4, "opaque result types"),
+    ]
+
+
+def test_search_among_ranks_only_the_given_records_with_whole_corpus_statistics() -> None:
+    index = BM25Index()
+    records = _chunks()
+    index.build(records)
+    everywhere = {id(r.chunk): r.score for r in index.search("actor isolation", k=6)}
+
+    among = index.search_among("actor isolation", [0, 1, 3], k=5)
+
+    assert [r.chunk for r in among] == [records[0]]
+    assert among[0].score == everywhere[id(records[0])]
+
+
+def test_search_among_keeps_the_best_k() -> None:
+    index = BM25Index()
+    records = _chunks()
+    index.build(records)
+
+    among = index.search_among("actor", [0, 2], k=1)
+
+    assert [r.chunk for r in among] == [records[2]]
+
+
+def test_search_among_nothing_or_an_id_outside_the_index() -> None:
+    index = BM25Index()
+    index.build(_chunks())
+
+    assert index.search_among("actor", [], k=3) == []
+    with pytest.raises(IndexError):
+        index.search_among("actor", [6], k=3)
+
+
+def test_search_among_before_build_raises() -> None:
+    with pytest.raises(RuntimeError):
+        BM25Index().search_among("actor", [0], k=1)

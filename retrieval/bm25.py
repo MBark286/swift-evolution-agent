@@ -9,6 +9,7 @@ network - rank_bm25 is pure Python term statistics.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from rank_bm25 import BM25Okapi
@@ -78,3 +79,29 @@ class BM25Index:
             for i in ranked
             if query_token_set & self._token_sets[i]
         ]
+
+    def search_among(self, query: str, ids: Sequence[int], k: int) -> list[BM25Result]:
+        """search(), over only the records at positions `ids` in the list
+        build() was given, with the idf of the whole corpus. Scores only those
+        records, so ranking one proposal's chunks costs its size, not the
+        corpus's. An id outside the index raises IndexError."""
+        if not self._built:
+            raise RuntimeError("BM25Index.search_among() called before build()")
+        if self._bm25 is None or not ids:
+            return []
+        for i in ids:
+            if not 0 <= i < len(self._records):
+                raise IndexError(f"no record {i} in an index of {len(self._records)}")
+
+        query_tokens = _tokenize(query)
+        query_token_set = set(query_tokens)
+        if not query_token_set:
+            return []
+
+        scores = self._bm25.get_batch_scores(query_tokens, list(ids))
+        ranked = sorted(zip(ids, scores, strict=True), key=lambda pair: pair[1], reverse=True)
+        return [
+            BM25Result(chunk=self._records[i], score=float(score))
+            for i, score in ranked
+            if query_token_set & self._token_sets[i]
+        ][:k]

@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import Distance, Filter, HasIdCondition, PointStruct, VectorParams
 
 from .embeddings import Embedder
 
@@ -162,6 +162,31 @@ class DenseRetriever:
         query_vector = self._embedder.embed_query(query)
         response = self._client.query_points(
             collection_name=_COLLECTION, query=query_vector, limit=k
+        )
+        results = []
+        for hit in response.points:
+            assert isinstance(hit.id, int)  # point ids are always ints; see build()
+            results.append(SearchResult(chunk=self._records[hit.id], score=hit.score))
+        return results
+
+    def search_among(self, query: str, ids: Sequence[int], k: int) -> list[SearchResult]:
+        """search(), over only the records at positions `ids` in the list
+        build() was given: each record's point id is its position there. An id
+        outside the index raises IndexError."""
+        if not self._built:
+            raise RuntimeError("DenseRetriever.search_among() called before build()")
+        if not ids:
+            return []
+        for i in ids:
+            if i not in self._records:
+                raise IndexError(f"no record {i} in an index of {len(self._records)}")
+
+        query_vector = self._embedder.embed_query(query)
+        response = self._client.query_points(
+            collection_name=_COLLECTION,
+            query=query_vector,
+            query_filter=Filter(must=[HasIdCondition(has_id=list(ids))]),
+            limit=k,
         )
         results = []
         for hit in response.points:
