@@ -23,6 +23,7 @@ def _record(se_number: int, text: str) -> ChunkRecord:
 @dataclass(frozen=True)
 class _FakeSearchResult:
     chunk: ChunkRecord
+    score: float
 
 
 class _FakeRetriever:
@@ -34,7 +35,10 @@ class _FakeRetriever:
     def search(self, query: str, k: int) -> list[_FakeSearchResult]:
         self.last_query = query
         self.last_k = k
-        return [_FakeSearchResult(chunk=c) for c in self._chunks[:k]]
+        return [
+            _FakeSearchResult(chunk=c, score=float(len(self._chunks) - i))
+            for i, c in enumerate(self._chunks[:k])
+        ]
 
 
 def test_answer_question_returns_the_backend_response() -> None:
@@ -65,3 +69,13 @@ def test_answer_question_with_no_retrieved_chunks_still_calls_the_backend() -> N
 
     assert result.answer == "I don't know"
     assert result.chunks == []
+
+
+def test_answer_question_keeps_the_score_each_chunk_was_ranked_by() -> None:
+    chunks = [_record(1, "first"), _record(2, "second")]
+    retriever = _FakeRetriever(chunks)
+
+    result = answer_question("q", retriever, FakeBackend(["ok"]), k=5)
+
+    assert [(r.chunk, r.score) for r in result.retrieved] == [(chunks[0], 2.0), (chunks[1], 1.0)]
+    assert result.chunks == chunks
