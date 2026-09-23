@@ -74,7 +74,7 @@ def test_every_chunk_text_has_balanced_fence_markers(tmp_path: Path) -> None:
         assert record["text"].count("```") % 2 == 0
 
 
-def test_chunk_record_includes_authors_and_review_manager(tmp_path: Path) -> None:
+def test_chunk_record_includes_authors_and_review_managers(tmp_path: Path) -> None:
     output = tmp_path / "chunks.jsonl"
     build_index(LocalProposalSource(FIXTURES), output)
 
@@ -85,7 +85,6 @@ def test_chunk_record_includes_authors_and_review_manager(tmp_path: Path) -> Non
         {"name": "Whitney Imura", "url": "https://github.com/whitneyimura"},
         {"name": "Mattt Zmuda", "url": "https://github.com/mattt"},
     ]
-    assert with_authors[0]["review_manager"] == {
-        "name": "Tom Doron",
-        "url": "https://github.com/tomerd",
-    }
+    assert with_authors[0]["review_managers"] == [
+        {"name": "Tom Doron", "url": "https://github.com/tomerd"}
+    ]

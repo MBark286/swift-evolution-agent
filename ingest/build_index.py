@@ -26,7 +26,7 @@ def build_index(
     with output_path.open("w", encoding="utf-8") as out:
         for name in source.list_names():
             proposal = parse_proposal(name, source.read(name), max_chars=max_chars, overlap=overlap)
-            review_manager = proposal.header.review_manager
+            review_managers = proposal.header.review_managers
             for chunk in proposal.chunks:
                 record = {
                     "se_number": proposal.se_number,
@@ -35,7 +35,7 @@ def build_index(
                     "status": proposal.header.status,
                     "swift_version": proposal.header.swift_version,
                     "authors": [_author_dict(a) for a in proposal.header.authors],
-                    "review_manager": _author_dict(review_manager) if review_manager else None,
+                    "review_managers": [_author_dict(m) for m in review_managers],
                     "section": chunk.heading,
                     "chunk_index": chunk.index,
                     "text": chunk.text,
