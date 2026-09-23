@@ -29,6 +29,8 @@ poetry run python -m ingest.embed chunks.jsonl
 poetry run python -m serving.app
 ```
 
+`ingest.build_index` also writes `chunks.proposals.jsonl`, one row per proposal with the header facts retrieval cannot rank: status, Swift version, authors, review managers, related proposals and sections.
+It prints what that table holds.
 `ingest.embed` computes the corpus embeddings once, which takes about ten minutes, and saves them next to the chunk index.
 The app loads them from there and refuses to start if they were computed from other chunks, so it never embeds the corpus itself.
 It then serves one page at http://127.0.0.1:8000: a question, the answer with each citation linked to the chunk it cites, and a panel with the abstention decision and every retrieved chunk with its reranker score.
