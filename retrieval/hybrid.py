@@ -8,6 +8,15 @@ stale one. It does not roll back a sub-index that already succeeded before
 the other failed - each sub-index keeps its own prior state on its own
 failure (see DenseRetriever.build(), BM25Index.build()), but the pair as a
 whole is not restored to its exact previous combination.
+
+search_within(query, se_number, k=1) ranks one proposal's own chunks for a
+query the same way, restricted to that proposal: BM25 and dense scores over
+its chunks only, fused with RRF, the top max_chunks_per_proposal (10) of
+them reranked, the best k returned. A lookup that fetches a proposal the
+question names gets the passage most relevant to the question, and the
+reranker, the expensive step, scores at most 10 pairs whatever the
+proposal's length: the longest, SE-0344, has 126 chunks.
+An unknown number, or one whose files have no chunks, returns [].
 """
 
 from __future__ import annotations
@@ -69,6 +78,7 @@ class HybridRetriever:
         self._branch_depth = branch_depth
         self._built = False
         self._by_se_number: dict[int, list[ChunkRecord]] = {}
+        self._ids_by_se_number: dict[int, list[int]] = {}
 
     def build(
         self,
@@ -81,10 +91,15 @@ class HybridRetriever:
         self._dense.build(records, vectors)
         self._bm25.build(records)
         by_se_number: dict[int, list[ChunkRecord]] = {}
-        for record in records:
+        # Positions in `records`, which both sub-indexes use as their ids:
+        # DenseRetriever's point id and BM25Index's row are a record's index.
+        ids_by_se_number: dict[int, list[int]] = {}
+        for i, record in enumerate(records):
             if record.se_number is not None:
                 by_se_number.setdefault(record.se_number, []).append(record)
+                ids_by_se_number.setdefault(record.se_number, []).append(i)
         self._by_se_number = by_se_number
+        self._ids_by_se_number = ids_by_se_number
         self._built = True
 
     def search(self, query: str, k: int = 5) -> list[HybridResult]:
@@ -137,3 +152,22 @@ class HybridRetriever:
         grouped = sorted(best_per_proposal.values(), key=lambda pair: pair[1], reverse=True)
 
         return [HybridResult(chunk=chunk, score=score) for chunk, score in grouped[:k]]
+
+    def search_within(self, query: str, se_number: int, k: int = 1) -> list[HybridResult]:
+        """The k chunks of proposal `se_number` most relevant to `query`, best
+        first, and never more than max_chunks_per_proposal, since only that
+        many are reranked; see the module docstring."""
+        if not self._built:
+            raise RuntimeError("HybridRetriever.search_within() called before build()")
+        if k < 1:
+            raise ValueError(f"k must be at least 1, not {k}")
+        ids = self._ids_by_se_number.get(se_number, [])
+        if not ids:
+            return []
+
+        dense_ranking = [r.chunk for r in self._dense.search_among(query, ids, k=len(ids))]
+        bm25_ranking = [r.chunk for r in self._bm25.search_among(query, ids, k=len(ids))]
+        fused = reciprocal_rank_fusion([dense_ranking, bm25_ranking])
+        candidates = [result.chunk for result in fused][: self._max_chunks_per_proposal]
+        reranked = self._reranker.rerank(query, candidates)
+        return [HybridResult(chunk=chunk, score=score) for chunk, score in reranked[:k]]

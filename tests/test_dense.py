@@ -241,3 +241,47 @@ def test_build_refuses_vectors_of_the_wrong_dimension(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="3 dimensions, expected 2"):
         retriever.build([_record(1, "a")], vectors=[[1.0, 0.0, 0.0]])
+
+
+def test_search_among_ranks_only_the_given_records(tmp_path: Path) -> None:
+    records = [_record(1, "a"), _record(2, "b"), _record(3, "c")]
+    vectors = {
+        _indexed(records[0]): [1.0, 0.0],
+        _indexed(records[1]): [0.9, 0.1],
+        _indexed(records[2]): [0.0, 1.0],
+        "q": [1.0, 0.0],
+    }
+    retriever = DenseRetriever(
+        FakeEmbedder(vectors, dimension=2), QdrantClient(path=str(tmp_path / "qdrant"))
+    )
+    retriever.build(records)
+
+    among = retriever.search_among("q", [1, 2], k=5)
+
+    assert [r.chunk for r in among] == [records[1], records[2]]
+
+
+def test_a_records_point_id_is_its_position_in_the_build(tmp_path: Path) -> None:
+    """search_among's ids, and HybridRetriever's per-proposal ids, are
+    positions in the list build() was given."""
+    records = [_record(n, f"text {n}") for n in range(5)]
+    retriever = DenseRetriever(
+        FakeEmbedder({}, dimension=2), QdrantClient(path=str(tmp_path / "qdrant"))
+    )
+    retriever.build(records)
+
+    for i, record in enumerate(records):
+        assert [r.chunk for r in retriever.search_among("q", [i], k=1)] == [record]
+
+
+def test_search_among_nothing_or_an_id_outside_the_index(tmp_path: Path) -> None:
+    retriever = DenseRetriever(
+        FakeEmbedder({}, dimension=2), QdrantClient(path=str(tmp_path / "qdrant"))
+    )
+    with pytest.raises(RuntimeError):
+        retriever.search_among("q", [0], k=1)
+    retriever.build([_record(1, "a")])
+
+    assert retriever.search_among("q", [], k=1) == []
+    with pytest.raises(IndexError):
+        retriever.search_among("q", [1], k=1)

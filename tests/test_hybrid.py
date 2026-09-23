@@ -305,3 +305,158 @@ def test_build_with_precomputed_vectors_never_embeds_the_corpus() -> None:
         (1, 1.0),
         (2, 0.5),
     ]
+
+
+def _chunk(se_number: int, index: int, text: str) -> ChunkRecord:
+    return ChunkRecord(
+        se_number=se_number,
+        filename=f"{se_number:04d}-x.md",
+        title=f"Proposal {se_number}",
+        section=f"Section {index}",
+        chunk_index=index,
+        text=text,
+    )
+
+
+class _SpyReranker(FakeReranker):
+    def __init__(self, scores: dict[str, float]) -> None:
+        super().__init__(scores)
+        self.pools: list[list[ChunkRecord]] = []
+
+    def rerank(self, query: str, candidates: list[ChunkRecord]) -> list[tuple[ChunkRecord, float]]:
+        self.pools.append(list(candidates))
+        return super().rerank(query, candidates)
+
+
+def _within(
+    tmp_path: Path,
+    records: list[ChunkRecord],
+    scores: dict[str, float],
+    vectors: dict[str, list[float]] | None = None,
+):
+    """A retriever with search()'s default pool of 60, so that a test of the
+    per-proposal cap of 10 cannot pass on the pool size instead."""
+    reranker = _SpyReranker(scores)
+    embedder = FakeEmbedder(vectors or {}, dimension=2)
+    dense = DenseRetriever(embedder, QdrantClient(path=str(tmp_path / "q")))
+    hybrid = HybridRetriever(dense, BM25Index(), reranker)
+    hybrid.build(records)
+    return hybrid, reranker
+
+
+def test_search_within_answers_from_the_named_proposal_only(tmp_path: Path) -> None:
+    """Another proposal's chunk that matches the question better is not a
+    passage of the proposal the lookup asked for."""
+    records = [
+        _chunk(2, 0, "typed throws everywhere, typed throws"),
+        _chunk(413, 0, "motivation"),
+        _chunk(413, 1, "typed throws in detail"),
+    ]
+    hybrid, reranker = _within(tmp_path, records, {"typed throws in detail": 0.9})
+
+    results = hybrid.search_within("typed throws", 413)
+
+    assert [r.chunk for r in results] == [records[2]]
+    assert all(c.se_number == 413 for c in reranker.pools[0])
+
+
+def test_search_within_returns_the_best_k_best_first(tmp_path: Path) -> None:
+    records = [_chunk(413, i, f"typed throws part {i}") for i in range(4)]
+    scores = {"typed throws part 1": 0.2, "typed throws part 3": 0.9, "typed throws part 0": 0.5}
+    hybrid, _ = _within(tmp_path, records, scores)
+
+    results = hybrid.search_within("typed throws", 413, k=2)
+
+    assert [r.chunk.chunk_index for r in results] == [3, 0]
+    assert [r.score for r in results] == [0.9, 0.5]
+
+
+def test_the_reranker_scores_at_most_ten_chunks_whatever_the_proposals_length(
+    tmp_path: Path,
+) -> None:
+    """SE-0344 has 126 chunks; the reranker is the step that costs."""
+    records = [_chunk(344, i, f"distributed actor runtime part {i}") for i in range(126)]
+    hybrid, reranker = _within(tmp_path, records, {})
+
+    hybrid.search_within("distributed actor runtime", 344)
+
+    assert len(reranker.pools) == 1
+    assert len(reranker.pools[0]) == 10
+
+
+def test_an_unknown_number_or_one_with_no_chunks_finds_nothing(tmp_path: Path) -> None:
+    hybrid, reranker = _within(tmp_path, [_chunk(1, 0, "keywords as labels")], {})
+
+    assert hybrid.search_within("keywords", 999) == []
+    assert hybrid.search_within("keywords", 519) == []
+    assert reranker.pools == []
+
+
+def test_search_within_before_build_or_with_k_below_one_is_refused(tmp_path: Path) -> None:
+    hybrid = _hybrid(tmp_path, {}, {})
+    with pytest.raises(RuntimeError):
+        hybrid.search_within("q", 1)
+
+    hybrid.build([_chunk(1, 0, "keywords")])
+    with pytest.raises(ValueError, match="at least 1"):
+        hybrid.search_within("q", 1, k=0)
+
+
+def test_a_proposals_ids_are_the_positions_both_indexes_use(tmp_path: Path) -> None:
+    """The ids search_within passes are positions in the list build() was
+    given, which is what DenseRetriever and BM25Index number their records by;
+    chunks of one proposal need not be adjacent."""
+    records = [
+        _chunk(1, 0, "alpha"),
+        _chunk(2, 0, "beta"),
+        _chunk(1, 1, "gamma"),
+        _chunk(3, 0, "delta"),
+        _chunk(1, 2, "epsilon"),
+    ]
+    hybrid, reranker = _within(tmp_path, records, {})
+
+    hybrid.search_within("alpha gamma epsilon", 1, k=3)
+
+    assert sorted(c.text for c in reranker.pools[0]) == ["alpha", "epsilon", "gamma"]
+
+
+def _long_proposal() -> list[ChunkRecord]:
+    """15 chunks of SE-0413, so the cap of 10 leaves 5 out."""
+    return [_chunk(413, i, f"filler text number {i}") for i in range(15)]
+
+
+def test_a_chunk_only_bm25_finds_past_the_tenth_still_reaches_the_reranker(
+    tmp_path: Path,
+) -> None:
+    """The embeddings put the passage last of the 15, so it is in the top 10
+    only if BM25's ranking counts."""
+    records = _long_proposal()
+    records[13] = _chunk(413, 13, "typed throws in a generic context")
+    vectors = {_indexed(r): [1.0, 0.0] for r in records}
+    vectors[_indexed(records[13])] = [0.0, 1.0]
+    vectors["typed throws"] = [1.0, 0.0]
+    hybrid, reranker = _within(
+        tmp_path, records, {"typed throws in a generic context": 1.0}, vectors
+    )
+
+    results = hybrid.search_within("typed throws", 413)
+
+    assert records[13] in reranker.pools[0]
+    assert [r.chunk for r in results] == [records[13]]
+
+
+def test_a_chunk_only_dense_search_finds_past_the_tenth_still_reaches_the_reranker(
+    tmp_path: Path,
+) -> None:
+    """The query shares no word with any chunk, so BM25 ranks nothing and
+    only the embeddings can find the passage."""
+    records = _long_proposal()
+    vectors = {_indexed(r): [0.0, 1.0] for r in records}
+    vectors[_indexed(records[12])] = [1.0, 0.0]
+    vectors["zzz"] = [1.0, 0.0]
+    hybrid, reranker = _within(tmp_path, records, {"filler text number 12": 1.0}, vectors)
+
+    results = hybrid.search_within("zzz", 413)
+
+    assert records[12] in reranker.pools[0]
+    assert [r.chunk for r in results] == [records[12]]
