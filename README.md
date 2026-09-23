@@ -4,9 +4,9 @@ A reference implementation of a small-model agent over the Swift Evolution propo
 
 ## Where it stands
 
-Built: ingestion and chunking of the 551 proposals, hybrid retrieval (BM25 and dense embeddings fused with reciprocal rank fusion, then cross-encoder reranked), answer generation with citations, and a judge that has itself been measured against hand-checked labels.
+Built: ingestion and chunking of the 551 proposals, hybrid retrieval (BM25 and dense embeddings fused with reciprocal rank fusion, then cross-encoder reranked), answer generation with citations, a judge that has itself been measured against hand-checked labels, and a local app that shows an answer next to the chunks it was written from.
 
-Not built yet: tools, memory, guardrails, serving.
+Not built yet: tools, memory, guardrails.
 
 ## The number
 
@@ -15,3 +15,21 @@ On 50 questions taken from real threads on the Swift forums, recall@5 is **0.910
 The same system scores 0.929 on this project's own held-out questions, and the difference is the point: those questions were written by someone reading the proposals, so they reuse the vocabulary of their own answer and put an upper bound on the system rather than an estimate of it. [eval/results/retrieval.md](eval/results/retrieval.md) is the run, [eval/README.md](eval/README.md) is the method, the weaknesses, and the command behind every figure here.
 
 The judge that grades generated answers agrees with hand-checked labels at TPR 0.67 / TNR 0.75 on groundedness and 0.63 / 0.74 on correctness. Any generation score is worth exactly that much, and is reported with it.
+
+## Running it
+
+The app runs on Apple Silicon only, because the model that answers, Llama-3.2-3B-Instruct at 4 bits, runs through MLX.
+The first run downloads it, about 2 GB, and the two retrieval models.
+
+```bash
+poetry install
+poetry run python -m ingest.fetch proposals
+poetry run python -m ingest.build_index proposals chunks.jsonl
+poetry run python -m ingest.embed chunks.jsonl
+poetry run python -m serving.app
+```
+
+`ingest.embed` computes the corpus embeddings once, which takes about ten minutes, and saves them next to the chunk index.
+The app loads them from there and refuses to start if they were computed from other chunks, so it never embeds the corpus itself.
+It then serves one page at http://127.0.0.1:8000: a question, the answer with each citation linked to the chunk it cites, and a panel with the abstention decision and every retrieved chunk with its reranker score.
+On an M1 with the models already downloaded it is ready in about seven seconds, and over nine questions an answer took 14 to 22 seconds, of which retrieval was under 3.
