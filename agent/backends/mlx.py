@@ -57,10 +57,21 @@ def _load(model_name: str) -> tuple[Any, Any]:
     return loaded[0], loaded[1]
 
 
+# Llama 3.2's chat template writes "Today Date: <date>" into every prompt, taken
+# from the clock unless the caller passes one. The date is part of the prompt,
+# so the same question with the same excerpts got a different answer on a
+# different day, greedy decoding notwithstanding, and no generation or judge run
+# could be reproduced the next day. This is the template's own fallback for when
+# it has no clock; templates that do not use the variable ignore it.
+TEMPLATE_DATE = "26 Jul 2024"
+
+
 def _generate(model: Any, tokenizer: Any, chat: list[dict[str, str]], max_tokens: int) -> str:
     from mlx_lm import generate
 
-    prompt = tokenizer.apply_chat_template(chat, add_generation_prompt=True)
+    prompt = tokenizer.apply_chat_template(
+        chat, add_generation_prompt=True, date_string=TEMPLATE_DATE
+    )
     text: str = generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens, verbose=False)
     return text
 
