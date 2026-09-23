@@ -126,6 +126,18 @@ python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --save after.json
 python -m eval.bootstrap chunks.jsonl eval/golden.jsonl --baseline before.json
 ```
 
+Generation, split into the three buckets a score has to be read in, on the Mac since it runs the model.
+`--vectors` loads the embeddings `ingest.embed` saved instead of computing them for ten minutes, and refuses ones computed from other chunks:
+
+```bash
+python -m eval.generation_eval chunks.jsonl eval/golden.jsonl --vectors chunks.vectors.npz --save before.json
+python -m eval.generation_eval chunks.jsonl eval/golden.jsonl --vectors chunks.vectors.npz --baseline before.json
+```
+
+`--baseline` pairs the answers with a saved run by question.
+It prints how many are byte for byte the same and which ones changed, and for each criterion how many answers passed it only in one of the two runs.
+A change that must not move any answer has to show all of them identical.
+
 How much of each question was already written in its own answer:
 
 ```bash
