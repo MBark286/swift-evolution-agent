@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from agent.backends.base import BackendError, Message
-from agent.backends.mlx import MLXBackend
+from agent.backends.mlx import TEMPLATE_DATE, MLXBackend
 
 
 @pytest.fixture
@@ -50,17 +50,24 @@ def test_the_error_says_which_model_it_failed_on(without_mlx: None) -> None:
         MLXBackend("mlx-community/Some-Model-4bit")
 
 
+template_variables: list[dict[str, object]] = []
+
+
 @pytest.fixture
 def mlx_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     """A stand-in for mlx_lm that records which thread each call runs on."""
     calls: list[tuple[str, str]] = []
+    template_variables.clear()
 
     def record(what: str) -> None:
         calls.append((what, threading.current_thread().name))
 
     class _Tokenizer:
-        def apply_chat_template(self, chat: object, add_generation_prompt: bool) -> str:
+        def apply_chat_template(
+            self, chat: object, add_generation_prompt: bool, **variables: object
+        ) -> str:
             record("template")
+            template_variables.append(variables)
             return "prompt"
 
     def load(model_name: str) -> tuple[object, _Tokenizer]:
@@ -113,3 +120,16 @@ def test_a_failure_on_the_mlx_thread_still_reaches_the_caller_as_backend_error(
 
     with pytest.raises(BackendError, match="MLX generation failed: There is no Stream"):
         backend.generate([Message(role="user", content="q")])
+
+
+def test_every_prompt_carries_the_same_date_whatever_the_clock_says(
+    mlx_calls: list[tuple[str, str]],
+) -> None:
+    """The regression: the template read the clock, so the same question got a
+    different prompt, and sometimes a different answer, on a different day."""
+    backend = MLXBackend()
+
+    backend.generate([Message(role="user", content="q")])
+    backend.generate([Message(role="user", content="q")])
+
+    assert template_variables == [{"date_string": TEMPLATE_DATE}] * 2
