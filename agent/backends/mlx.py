@@ -20,10 +20,17 @@ could see running.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from .base import BackendError, LLMResponse, Message
+from .base import (
+    BackendError,
+    LLMResponse,
+    Message,
+    checked_max_tokens,
+    checked_tools,
+)
 
 # mlx_lm creates its generation stream when it is first imported, as a stream
 # local to the importing thread, and generating on any other thread fails with
@@ -69,14 +76,39 @@ def _load(model_name: str) -> tuple[Any, Any]:
 TEMPLATE_DATE = "23 Sep 2026"
 
 
-def _generate(model: Any, tokenizer: Any, chat: list[dict[str, str]], max_tokens: int) -> str:
-    from mlx_lm import generate
+def _generate(
+    model: Any,
+    tokenizer: Any,
+    chat: list[dict[str, str]],
+    max_tokens: int,
+    tools: list[dict[str, object]] | None,
+    tools_in_user_message: bool,
+) -> LLMResponse:
+    from mlx_lm import stream_generate
 
-    prompt = tokenizer.apply_chat_template(
-        chat, add_generation_prompt=True, date_string=TEMPLATE_DATE
+    # The template is given the tool variables only when there are tools, so
+    # a call without them renders exactly the prompt it rendered before tools
+    # existed: the answer and judge prompts, and every figure measured on them.
+    variables: dict[str, object] = {"date_string": TEMPLATE_DATE}
+    if tools is not None:
+        variables["tools"] = tools
+        variables["tools_in_user_message"] = tools_in_user_message
+    prompt = tokenizer.apply_chat_template(chat, add_generation_prompt=True, **variables)
+    # mlx_lm's generate() is this loop, keeping only the text. The last
+    # response is the one that says why generation stopped and what it cost.
+    text = ""
+    last: Any = None
+    for response in stream_generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens):
+        text += response.text
+        last = response
+    if last is None:
+        return LLMResponse(content=text)
+    return LLMResponse(
+        content=text,
+        finish_reason="length" if last.finish_reason == "length" else "stop",
+        prompt_tokens=last.prompt_tokens,
+        generation_tokens=last.generation_tokens,
     )
-    text: str = generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens, verbose=False)
-    return text
 
 
 class MLXBackend:
@@ -91,12 +123,29 @@ class MLXBackend:
         except Exception as e:
             raise BackendError(f"failed to load MLX model: {e}") from e
 
-    def generate(self, messages: list[Message]) -> LLMResponse:
+    def generate(
+        self,
+        messages: list[Message],
+        *,
+        tools: Sequence[Mapping[str, object]] | None = None,
+        tools_in_user_message: bool = True,
+        max_tokens: int | None = None,
+    ) -> LLMResponse:
         chat = [{"role": m.role, "content": m.content} for m in messages]
+        tool_list = checked_tools(tools)
+        limit = checked_max_tokens(max_tokens) or self._max_tokens
         try:
-            text = _MLX_THREAD.submit(
-                _generate, self._model, self._tokenizer, chat, self._max_tokens
+            # A template that cannot render the chat, such as two tool calls
+            # in one assistant turn, raises jinja2's TemplateError on the MLX
+            # thread and arrives here like any other failure.
+            return _MLX_THREAD.submit(
+                _generate,
+                self._model,
+                self._tokenizer,
+                chat,
+                limit,
+                tool_list,
+                tools_in_user_message,
             ).result()
         except Exception as e:
             raise BackendError(f"MLX generation failed: {e}") from e
-        return LLMResponse(content=text)

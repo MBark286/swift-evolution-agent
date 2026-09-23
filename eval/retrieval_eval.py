@@ -22,10 +22,11 @@ from typing import Protocol
 from qdrant_client import QdrantClient
 
 from retrieval.bm25 import BM25Index
-from retrieval.dense import ChunkRecord, DenseRetriever, load_chunk_records
+from retrieval.dense import ChunkRecord, DenseRetriever, embedding_text, load_chunk_records
 from retrieval.embeddings import FastEmbedEmbedder
 from retrieval.hybrid import HybridRetriever
 from retrieval.rerank import CrossEncoderReranker
+from retrieval.vectors import check_against, load_vectors
 
 
 class _SearchResult(Protocol):
@@ -156,14 +157,28 @@ def evaluate(retriever: Retriever, golden: list[GoldenQuestion], k: int = 5) -> 
     )
 
 
-def build_retriever(mode: str, records: list[ChunkRecord]) -> Retriever:
-    dense = DenseRetriever(FastEmbedEmbedder(), QdrantClient(location=":memory:"))
+def build_retriever(
+    mode: str, records: list[ChunkRecord], vectors_path: Path | None = None
+) -> Retriever:
+    """With `vectors_path`, the corpus embeddings ingest.embed saved are loaded
+    instead of computed, which takes about ten minutes, after the same checks
+    the app makes: retrieval.vectors raises VectorFileError if they were
+    computed from other chunks or by another model."""
+    embedder = FastEmbedEmbedder()
+    vectors = None
+    if vectors_path is not None:
+        texts = [embedding_text(record) for record in records]
+        vectors = load_vectors(
+            vectors_path, texts, FastEmbedEmbedder.MODEL_NAME, FastEmbedEmbedder.DIMENSION
+        )
+        check_against(embedder, texts, vectors)
+    dense = DenseRetriever(embedder, QdrantClient(location=":memory:"))
     if mode == "dense":
-        dense.build(records)
+        dense.build(records, vectors)
         return dense
 
     hybrid = HybridRetriever(dense, BM25Index(), CrossEncoderReranker())
-    hybrid.build(records)
+    hybrid.build(records, vectors)
     return hybrid
 
 

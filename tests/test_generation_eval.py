@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
+import pytest
+
+import agent.backends
+import eval.generation_eval as generation_eval
 from agent.backends.fake import FakeBackend
-from eval.generation_eval import BUCKETS, ScoredAnswer, score_answers, to_rows
+from eval.generation_eval import (
+    BUCKETS,
+    ScoredAnswer,
+    baseline_rows,
+    compare,
+    score_answers,
+    to_rows,
+)
 from eval.judge import JudgeVerdict
 from eval.retrieval_eval import GoldenQuestion
 from retrieval.dense import ChunkRecord, SearchResult
@@ -149,3 +162,131 @@ def test_one_backend_still_does_both_when_no_judge_is_given() -> None:
 
     assert scored[0].answer == "I don't know."
     assert scored[0].verdict.grounded is True
+
+
+def _row(question: str, answer: str, **verdict: bool | None) -> dict[str, object]:
+    criteria = {"grounded": True, "correct": True, "cited": True, "abstained_correctly": True}
+    return {"question": question, "answer": answer, "verdict": {**criteria, **verdict}}
+
+
+def test_a_run_compared_with_itself_has_every_answer_identical() -> None:
+    rows = [_row("q1", "a"), _row("q2", "b", cited=None)]
+
+    lines = compare(rows, rows)
+
+    assert lines[:2] == [
+        "=== against the baseline (2 shared questions) ===",
+        "identical answers: 2 of 2",
+    ]
+    assert not any("changed" in line for line in lines)
+
+
+def test_a_changed_answer_is_named_and_each_criterion_counts_both_directions() -> None:
+    before = [
+        _row("same", "a"),
+        _row("better", "b", correct=False),
+        _row("worse", "c"),
+        _row("now applies", "d", cited=None),
+        _row("no longer applies", "e"),
+    ]
+    after = [
+        _row("same", "a"),
+        _row("better", "b2"),
+        _row("worse", "c2", correct=False, grounded=False),
+        _row("now applies", "d2"),
+        _row("no longer applies", "e2", cited=None),
+    ]
+
+    lines = compare(after, before)
+
+    assert lines[1] == "identical answers: 1 of 5"
+    assert [line for line in lines if "changed:" in line] == [
+        "  changed: better",
+        "  changed: worse",
+        "  changed: now applies",
+        "  changed: no longer applies",
+    ]
+    assert "  grounded               passed only after: 0, only before: 1" in lines
+    assert "  correct                passed only after: 1, only before: 1" in lines
+    cited = "  cited                  passed only after: 0, only before: 0"
+    assert f"{cited}, 2 changed whether it applies" in lines
+
+
+def test_questions_in_only_one_run_are_counted_not_paired() -> None:
+    lines = compare([_row("q1", "a"), _row("new", "x")], [_row("q1", "a"), _row("gone", "y")])
+
+    assert lines[:3] == [
+        "=== against the baseline (1 shared questions) ===",
+        "identical answers: 1 of 1",
+        "questions in only one of the two runs: 2",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("data", "complaint"),
+    [
+        ({"questions": []}, "not a list of saved answers"),
+        ([{"question": "q", "retrieved": [1]}], "row 0 has no question, answer and verdict"),
+        ([{"question": "q", "answer": "a", "verdict": {"grounded": True}}], "row 0's verdict"),
+    ],
+)
+def test_a_baseline_that_is_not_a_saved_run_is_refused(data: object, complaint: str) -> None:
+    """eval.bootstrap saves per-question rows too, under the same file name in
+    the README, and they have no answers."""
+    with pytest.raises(ValueError, match=complaint):
+        baseline_rows(data)
+
+
+def _command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
+    """main() with the fixtures, a scripted retriever and a fake model."""
+    fixtures = Path(__file__).parent / "fixtures"
+    records = [_record(1), _record(2)]
+    monkeypatch.setattr(
+        generation_eval,
+        "build_retriever",
+        lambda mode, recs, vectors: ScriptedRetriever({"What does SE-0001 do?": [records[0]]}),
+    )
+    replies = ['It allows keywords. [SE-0001, "Introduction"]', "GROUNDED: true\nCORRECT: true"]
+
+    class _Model(FakeBackend):
+        MODEL_NAME = "fake model"
+
+        def __init__(self, model: str | None) -> None:
+            super().__init__(replies)
+
+    monkeypatch.setattr(agent.backends, "MLXBackend", _Model)
+    golden = tmp_path / "golden.jsonl"
+    golden.write_text((fixtures / "golden_sample.jsonl").read_text().splitlines()[0] + "\n")
+    return fixtures / "chunks_sample.jsonl", golden
+
+
+def test_a_wrong_baseline_stops_the_command_before_anything_is_answered(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chunks, golden = _command(tmp_path, monkeypatch)
+    monkeypatch.setattr(agent.backends, "MLXBackend", lambda model: pytest.fail("answered"))
+    wrong = tmp_path / "bootstrap.json"
+    wrong.write_text(json.dumps([{"question": "q", "retrieved": [1]}]))
+
+    with pytest.raises(SystemExit) as exit:
+        generation_eval.main([str(chunks), str(golden), "--baseline", str(wrong)])
+
+    assert exit.value.code == 2
+    assert "is not a generation_eval --save file" in capsys.readouterr().err
+
+
+def test_a_run_is_saved_before_it_is_compared(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chunks, golden = _command(tmp_path, monkeypatch)
+    before, after = tmp_path / "before.json", tmp_path / "after.json"
+    generation_eval.main([str(chunks), str(golden), "--save", str(before)])
+    capsys.readouterr()
+
+    generation_eval.main(
+        [str(chunks), str(golden), "--save", str(after), "--baseline", str(before)]
+    )
+
+    out = capsys.readouterr().out
+    assert out.index("saved 1 answers") < out.index("identical answers: 1 of 1")
+    assert json.loads(after.read_text()) == json.loads(before.read_text())

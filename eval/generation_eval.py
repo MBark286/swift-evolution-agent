@@ -2,7 +2,8 @@
 cases separately.
 
 Run as: python -m eval.generation_eval <chunks.jsonl> <golden.jsonl>
-                                       [--split S] [--k K] [--save rows.json]
+                                       [--split S] [--k K] [--vectors PATH]
+                                       [--save rows.json] [--baseline rows.json]
 
 A single generation score mixes three different failures into one number:
 
@@ -18,6 +19,12 @@ A single generation score mixes three different failures into one number:
 Reporting them together hides which of the three is actually broken, and on
 this project it did: 3 of the 9 refused answerable questions were MISSED, and
 were being counted as generation failures.
+
+--baseline compares the run with the rows another run saved, question by
+question: how many answers are byte for byte the same, which ones changed,
+and for each criterion how many answers passed it only after and only
+before. A change that should not move any answer is measured by the first
+number, which has to be all of them.
 """
 
 from __future__ import annotations
@@ -28,6 +35,7 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from agent.backends.base import LLMBackend
 from agent.loop import answer_question
@@ -145,6 +153,46 @@ def to_rows(scored: list[ScoredAnswer]) -> list[dict[str, object]]:
     ]
 
 
+def baseline_rows(data: object) -> list[dict[str, Any]]:
+    """`data` as the rows a --save wrote, or ValueError saying what is missing.
+    Checked before the run, so a wrong file cannot end an hour of answering."""
+    if not isinstance(data, list):
+        raise ValueError("it is not a list of saved answers")
+    for i, row in enumerate(data):
+        if not isinstance(row, dict) or not {"question", "answer", "verdict"} <= row.keys():
+            raise ValueError(f"row {i} has no question, answer and verdict")
+        verdict = row["verdict"]
+        if not isinstance(verdict, dict) or not set(CRITERIA) <= verdict.keys():
+            raise ValueError(f"row {i}'s verdict does not have {', '.join(CRITERIA)}")
+    return data
+
+
+def compare(rows: list[dict[str, Any]], baseline: list[dict[str, Any]]) -> list[str]:
+    """The lines --baseline prints, pairing rows with baseline rows by question."""
+    before = {row["question"]: row for row in baseline}
+    shared = [row for row in rows if row["question"] in before]
+    changed = [row for row in shared if row["answer"] != before[row["question"]]["answer"]]
+    lines = [
+        f"=== against the baseline ({len(shared)} shared questions) ===",
+        f"identical answers: {len(shared) - len(changed)} of {len(shared)}",
+    ]
+    unpaired = len(rows) - len(shared) + len(set(before) - {row["question"] for row in rows})
+    if unpaired:
+        lines.append(f"questions in only one of the two runs: {unpaired}")
+    lines.extend(f"  changed: {row['question'][:70]}" for row in changed)
+    for criterion in CRITERIA:
+        pairs = [
+            (before[row["question"]]["verdict"][criterion], row["verdict"][criterion])
+            for row in shared
+        ]
+        gained = sum(1 for was, now in pairs if was is False and now is True)
+        lost = sum(1 for was, now in pairs if was is True and now is False)
+        moved = sum(1 for was, now in pairs if (was is None) != (now is None))
+        suffix = f", {moved} changed whether it applies" if moved else ""
+        lines.append(f"  {criterion:<22} passed only after: {gained}, only before: {lost}{suffix}")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("chunks_path", type=Path)
@@ -152,7 +200,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--mode", choices=["dense", "hybrid"], default="hybrid")
     parser.add_argument("--split", default="dev", help="dev, heldout, forum, or all")
+    parser.add_argument(
+        "--vectors",
+        type=Path,
+        help="load the corpus embeddings ingest.embed saved instead of computing them",
+    )
     parser.add_argument("--save", type=Path, help="write the scored answers here")
+    parser.add_argument("--baseline", type=Path, help="compare against answers saved earlier")
     parser.add_argument("--model", default=None, help="model that answers")
     parser.add_argument(
         "--judge-model",
@@ -166,7 +220,13 @@ def main(argv: list[str] | None = None) -> int:
 
     records = load_chunk_records(args.chunks_path)
     golden = load_golden_set(args.golden_path, None if args.split == "all" else args.split)
-    retriever = build_retriever(args.mode, records)
+    baseline = None
+    if args.baseline:
+        try:
+            baseline = baseline_rows(json.loads(args.baseline.read_text(encoding="utf-8")))
+        except ValueError as e:
+            parser.error(f"{args.baseline} is not a generation_eval --save file: {e}")
+    retriever = build_retriever(args.mode, records, args.vectors)
     print(f"corpus: {len(records)} chunks, questions: {len(golden)}", file=sys.stderr)
 
     backend = MLXBackend(args.model)
@@ -178,11 +238,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     scored = score_answers(retriever, backend, golden, k=args.k, judge_backend=judge_backend)
     report(scored)
+    rows = to_rows(scored)
     if args.save:
-        args.save.write_text(
-            json.dumps(to_rows(scored), indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        args.save.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"\nsaved {len(scored)} answers to {args.save}")
+    if baseline is not None:
+        print()
+        for line in compare(rows, baseline):
+            print(line)
     return 0
 
 
