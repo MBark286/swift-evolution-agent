@@ -14,7 +14,7 @@ On 50 questions taken from real threads on the Swift forums, recall@5 is **0.910
 
 The same system scores 0.929 on this project's own held-out questions, and the difference is the point: those questions were written by someone reading the proposals, so they reuse the vocabulary of their own answer and put an upper bound on the system rather than an estimate of it. [eval/results/retrieval.md](eval/results/retrieval.md) is the run, [eval/README.md](eval/README.md) is the method, the weaknesses, and the command behind every figure here.
 
-The judge that grades generated answers agrees with hand-checked labels at TPR 0.67 / TNR 0.75 on groundedness and 0.63 / 0.74 on correctness. Any generation score is worth exactly that much, and is reported with it.
+The judge that grades generated answers agrees with hand-checked labels at TPR 0.78 / TNR 0.81 on groundedness and 0.69 / 0.79 on correctness, over 71 answers, which is short of the 0.80 bar on both. Any generation score is worth exactly that much, and is reported with it.
 
 ## Running it
 

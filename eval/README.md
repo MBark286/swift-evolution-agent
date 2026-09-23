@@ -144,8 +144,8 @@ python -m eval.judge_validation
 clears the 0.80 bar on `correct` (0.88 / 0.95) and does not help on `grounded` (0.75 / 0.81), so
 neither judge is adopted yet and the limit is known to be groundedness specifically.
 
-Its result on the model that ships, and the reason `abstained_correctly` is no longer asked of the
-model:
+What it prints by default, from the verdicts the judge recorded when the answers were labelled, and
+the reason `abstained_correctly` is no longer asked of the model:
 
 | Criterion | TPR | TNR |
 |---|---|---|
@@ -153,6 +153,11 @@ model:
 | `correct` | 0.63 (n=52) | 0.74 (n=19) |
 | `abstained_correctly`, asked of the model | 0.98 (n=61) | 0.00 (n=10) |
 | `abstained_correctly`, decided mechanically | 1.00 (n=61) | 1.00 (n=10) |
+
+Those are not the judge as it runs today. It now asks whether a question is answerable from the
+excerpts rather than from the corpus, and `--source rerun` on the same model gives `grounded` 0.78 /
+0.81 and `correct` 0.69 / 0.79 (`results/judge.md` has why the two differ). The README quotes the
+re-run.
 
 A judge that says "true" to everything scores a perfect TPR and measures nothing.
 TNR is the column that catches it, and it is the one an accuracy figure hides.
