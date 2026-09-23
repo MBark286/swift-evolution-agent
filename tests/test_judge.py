@@ -131,6 +131,18 @@ def test_check_citations_false_when_any_cited_number_is_hallucinated() -> None:
     assert check_citations(answer, chunks) is False
 
 
+def test_check_citations_counts_a_citation_of_a_section_with_quotes_in_its_name() -> None:
+    """The regression: answer 47 of the labelled set cites SE-0480's
+    'Formalizing "Development-Only" Build Settings' exactly as its excerpt
+    label reads, and was scored as citing nothing, because the section could
+    not contain a quote."""
+    section = 'Future directions > Formalizing "Development-Only" Build Settings'
+    chunks = [_record(480, section, "Development-only settings are a future direction.")]
+    answer = f'They are a future direction [SE-0480, "{section}"].'
+
+    assert check_citations(answer, chunks) is True
+
+
 def test_check_citations_false_on_malformed_citation_format() -> None:
     chunks = [_record(1, "Introduction", "Argument labels.")]
     answer = "Keywords allowed as argument labels. [SE-0001](0001-keywords-as-argument-labels.md)"
