@@ -54,8 +54,16 @@ def context_header(record: ChunkRecord) -> str:
         parts.append(record.status)
     if record.swift_version:
         parts.append(f"Swift {record.swift_version}")
-    parts.append(record.section or "Introduction")
+    parts.append(section_label(record))
     return " | ".join(parts)
+
+
+def section_label(record: ChunkRecord) -> str:
+    """The section name a chunk is shown and cited under. A proposal's
+    preamble, the text before its first heading, has no section of its own and
+    is labelled "Introduction", so anything that matches a citation against
+    a chunk has to compare against this, not against `record.section`."""
+    return record.section or "Introduction"
 
 
 def load_chunk_records(index_path: Path) -> list[ChunkRecord]:
