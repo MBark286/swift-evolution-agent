@@ -1,12 +1,16 @@
 # swift-evolution-agent
 
-A reference implementation of a small-model agent over the Swift Evolution proposal corpus: hybrid retrieval, reranking, real tools, explicit memory, guardrails, and an evaluation harness that produces numbers.
+A small-model RAG system over the Swift Evolution proposal corpus, built to be measured: hybrid retrieval, cross-encoder reranking, cited answers from a 3B model running locally, and an evaluation harness that reports every figure with a confidence interval.
+The agent stage, with tools, memory and guardrails, is the next step and is only partly started.
 
 ## Where it stands
 
 Built: ingestion and chunking of the 551 proposals, hybrid retrieval (BM25 and dense embeddings fused with reciprocal rank fusion, then cross-encoder reranked), answer generation with citations, a judge that has itself been measured against hand-checked labels, and a local app that shows an answer next to the chunks it was written from.
 
-Not built yet: tools, memory, guardrails.
+In progress: tools.
+The per-proposal table they look up, search within a single proposal, and a backend that can be offered tools are in place; the answer loop does not call them yet.
+
+Not built yet: memory, guardrails.
 
 ## The number
 
