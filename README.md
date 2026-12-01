@@ -48,3 +48,5 @@ On an M1 with the models already downloaded it is ready in about seven seconds, 
 The code is released under the [MIT License](LICENSE).
 The Swift Evolution proposals are not part of this repository: `ingest.fetch` downloads them from [swiftlang/swift-evolution](https://github.com/swiftlang/swift-evolution), where they are published under the Apache License 2.0 by Apple Inc. and the Swift project authors.
 The evaluation files in `eval/` and the test fixtures quote short excerpts of those proposals, and the forum question sets link each question to the thread on [forums.swift.org](https://forums.swift.org) it was taken from.
+
+Built with AI coding assistance; the design decisions and the review of every change are mine.
