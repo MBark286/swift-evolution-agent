@@ -42,3 +42,9 @@ It prints what that table holds.
 The app loads them from there and refuses to start if they were computed from other chunks, so it never embeds the corpus itself.
 It then serves one page at http://127.0.0.1:8000: a question, the answer with each citation linked to the chunk it cites, and a panel with the abstention decision and every retrieved chunk with its reranker score.
 On an M1 with the models already downloaded it is ready in about seven seconds, and over nine questions an answer took 14 to 22 seconds, of which retrieval was under 3.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+The Swift Evolution proposals are not part of this repository: `ingest.fetch` downloads them from [swiftlang/swift-evolution](https://github.com/swiftlang/swift-evolution), where they are published under the Apache License 2.0 by Apple Inc. and the Swift project authors.
+The evaluation files in `eval/` and the test fixtures quote short excerpts of those proposals, and the forum question sets link each question to the thread on [forums.swift.org](https://forums.swift.org) it was taken from.
