@@ -19,11 +19,11 @@ RUN poetry config virtualenvs.create false && poetry install --only main --no-in
 # the build is reproducible from a clean machine and the result never depends
 # on GitHub being up at run time.
 #
-# Nothing is deployed from this image. The app runs locally on Apple Silicon
-# and the demo is a recording of it. What the image is still for is the check
-# that CI runs on every change: that the package installs on Linux, with no
-# Apple-only dependency reachable from the main dependency group, and that
-# ingest produces the index from the sources with one command.
+# Nothing is deployed from this image: the app runs locally on Apple Silicon.
+# What the image is for is the check that CI runs on every change: that the
+# package installs on Linux, with no Apple-only dependency reachable from the
+# main dependency group, and that ingest produces the index from the sources
+# with one command.
 RUN python -m ingest.fetch /tmp/proposals \
     && python -m ingest.build_index /tmp/proposals /app/chunks.jsonl \
     && rm -rf /tmp/proposals

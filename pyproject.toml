@@ -5,7 +5,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.poetry]
 name = "swift-evolution-agent"
 version = "0.1.0"
-description = "Reference small-model agent over the Swift Evolution proposal corpus"
+description = "Measured small-model RAG over the Swift Evolution proposal corpus"
 packages = [
     { include = "ingest" },
     { include = "retrieval" },

@@ -11,11 +11,10 @@ last generation, runs on one thread this module owns, because mlx_lm is not
 safe to call from any other: see _MLX_THREAD.
 
 This is the only backend that answers, and that is deliberate: the app runs
-locally and the demo is a recording of it, so the model being measured and
-the model being shown are the same one. An earlier plan put the demo on a
-Linux host, which would have needed a second backend and a second, smaller
-model, and would have meant every published figure came from a model nobody
-could see running.
+locally, so the model being measured and the model answering in the app are
+the same one. An earlier plan hosted the app on a Linux host, which would have
+needed a second backend and a second, smaller model, and would have meant
+every published figure came from a model nobody could see running.
 """
 
 from __future__ import annotations

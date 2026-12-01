@@ -1,9 +1,10 @@
 name: memory budget
 
-# The deployed demo has a hard memory limit, so the memory the system needs
-# is a result, measured on the platform it will run on, not a guess from a
-# developer laptop. Each mode runs under the same 512 MB cgroup limit the
-# smallest hosting plan imposes; an exit code of 137 means the kernel killed it.
+# Whether the system could be hosted on a free plan is a measurement, taken
+# on Linux inside the built image, not a guess from a developer laptop. Each
+# mode runs under the same 512 MB cgroup limit the smallest hosting plan
+# imposes; an exit code of 137 means the kernel killed it. Nothing is hosted:
+# eval/results/memory.md records why.
 
 on:
   workflow_dispatch:
