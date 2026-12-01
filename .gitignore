@@ -14,3 +14,4 @@ docs/
 /chunks.jsonl
 *.vectors.npz
 *.proposals.jsonl
+.DS_Store
