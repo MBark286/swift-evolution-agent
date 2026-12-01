@@ -17,7 +17,7 @@ The difference between two modes is the cost of what the larger one adds.
 
 The corpus vectors are zeros. Embedding 11493 chunks takes ten minutes and
 does not change what the vectors weigh, and this measures weight, not
-relevance. Queries are embedded for real, since a demo does that per request.
+relevance. Queries are embedded for real, since a hosted app would do that per request.
 """
 
 from __future__ import annotations

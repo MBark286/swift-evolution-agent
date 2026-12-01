@@ -22,6 +22,9 @@ The judge that grades generated answers agrees with hand-checked labels at TPR 0
 
 ## Running it
 
+There is no hosted demo.
+Retrieval alone needs about 590 MiB before the first request, more than the 512 MB a free hosting plan allows, and no answering model fits beside it there: [eval/results/memory.md](eval/results/memory.md) has the measurements.
+
 The app runs on Apple Silicon only, because the model that answers, Llama-3.2-3B-Instruct at 4 bits, runs through MLX.
 The first run downloads it, about 2 GB, and the two retrieval models.
 

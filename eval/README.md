@@ -106,7 +106,7 @@ version question it is the excerpt.
 
 `results/memory.md` is what the system weighs, measured inside the built image on Linux under a
 512 MB limit, part by part, next to what each part is worth in recall. It is the measurement behind
-any decision about where the demo can run. `python -m eval.memory_budget chunks.jsonl full` prints
+any decision about where the app could be hosted. `python -m eval.memory_budget chunks.jsonl full` prints
 the breakdown locally; the workflow `memory budget` runs every configuration under the limit.
 
 ## Commands

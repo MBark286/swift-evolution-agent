@@ -67,9 +67,9 @@ BM25 costs 135 MiB and is worth 14 to 23 points of recall, so it is not going an
 
 ## What this decides
 
-Nothing, now: there is no deployment, the app runs locally and the demo is a recording of it. The
-numbers still answer a question worth having an answer to, which is what this system would need if
-it were ever hosted, and they answer it differently than they did before the batch size was bounded.
+Nothing, now: there is no deployment, the app runs locally. The numbers still answer a question
+worth having an answer to, which is what this system would need if it were ever hosted, and they
+answer it differently than they did before the batch size was bounded.
 
 A 512 MB instance is still out of reach, but no longer because of the query. The steady state is
 591 MiB before a request arrives, and the Qdrant in-memory collection is 70 MiB of that against
